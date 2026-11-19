@@ -37,6 +37,9 @@ describe("groupAlbums", () => {
     const groups = groupAlbums(albums, "added");
     expect(groups[0]!.name).toBe("Nov 2025");
   });
+  it("names months with three letters", () => {
+    expect(groupAlbums(albums, "added").map((g) => g.name)).toContain("Sep 2025");
+  });
   it("groups by the artist's first letter", () => {
     const groups = groupAlbums(albums, "artist");
     expect(groups[0]!.name).toBe("A");

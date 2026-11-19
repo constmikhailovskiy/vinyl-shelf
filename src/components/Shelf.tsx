@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Album, CoverInfo } from "../../shared/types";
 import { groupAlbums, type SortKey } from "../lib/group";
 import { useShelf } from "../lib/useShelf";
@@ -63,6 +63,13 @@ export function ShelfView({ albums, covers, resolved, search }: ShelfViewProps) 
 
 export function ShelfPage() {
   const shelf = useShelf();
+  // Come back from a record to the same place on the shelf.
+  useEffect(() => {
+    if (!shelf.loaded) return;
+    const y = Number(sessionStorage.getItem("vs:scroll") ?? 0);
+    if (y) window.scrollTo(0, y);
+    return () => sessionStorage.setItem("vs:scroll", String(window.scrollY));
+  }, [shelf.loaded]);
   return (
     <div className="page">
       <Header />

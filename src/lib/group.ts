@@ -1,10 +1,10 @@
 import type { Album } from "../../shared/types";
+import { fmtMonth } from "./dates";
 
 export type SortKey = "label" | "artist" | "year" | "added";
 export interface Group { name: string; items: Album[] }
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
-const monthFmt = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 
 function groupBy(albums: Album[], nameOf: (a: Album) => string): Map<string, Album[]> {
   const m = new Map<string, Album[]>();
@@ -42,6 +42,6 @@ export function groupAlbums(albums: Album[], key: SortKey): Group[] {
       .map(([name, items]) => ({ name, items: [...items].sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || byArtistThenYear(a, b)) }));
   }
   const sorted = [...albums].sort((a, b) => (b.dateAdded ?? "").localeCompare(a.dateAdded ?? ""));
-  const m = groupBy(sorted, (a) => (a.dateAdded ? monthFmt.format(new Date(`${a.dateAdded}Z`)) : "Unknown date"));
+  const m = groupBy(sorted, (a) => (a.dateAdded ? fmtMonth(a.dateAdded) : "Unknown date"));
   return [...m.entries()].map(([name, items]) => ({ name, items }));
 }

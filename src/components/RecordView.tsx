@@ -1,0 +1,135 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { colorFromString } from "../../shared/normalize";
+import type { Album, CoverInfo, Details, FactsData, Rec, Section } from "../../shared/types";
+import { fetchDetails, fetchFacts, fetchItunesArtwork, fetchRecs } from "../lib/api";
+import { fmtDay as fmtDate } from "../lib/dates";
+import { visibleRecs } from "../lib/recsFilter";
+
+
+const QUIET: Record<"capped" | "error", string> = {
+  capped: "Fun facts are resting until tomorrow.",
+  error: "Couldn't load this right now.",
+};
+
+function RecCard({ rec }: { rec: Rec }) {
+  const [img, setImg] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchItunesArtwork(rec.artist, rec.title).then((url) => { if (live) setImg(url ?? rec.image ?? null); });
+    return () => { live = false; };
+  }, [rec.artist, rec.title, rec.image]);
+  const href = rec.mbid
+    ? `https://musicbrainz.org/release/${rec.mbid}`
+    : `https://musicbrainz.org/search?type=release_group&query=${encodeURIComponent(`${rec.title} ${rec.artist}`)}`;
+  const tone = colorFromString(rec.artist);
+  return (
+    <a className="rec" href={href} target="_blank" rel="noreferrer">
+      {img ? <img src={img} alt={`${rec.title} by ${rec.artist}`} loading="lazy" />
+        : <div className="placeholder" aria-hidden="true" style={{ background: tone.color }} />}
+      <span className="rec-name"><span className="cell-artist">{rec.artist}</span><i>{rec.title}</i></span>
+      <span className="muted rec-why">{rec.why}</span>
+    </a>
+  );
+}
+
+export interface RecordViewProps {
+  album: Album;
+  cover: CoverInfo | undefined;
+  shelf: Album[];
+  onRemove(id: string): Promise<void>;
+}
+
+export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
+  const navigate = useNavigate();
+  const [details, setDetails] = useState<Section<Details> | null>(null);
+  const [facts, setFacts] = useState<Section<FactsData> | null>(null);
+  const [recs, setRecs] = useState<Section<{ recs: Rec[] }> | null>(null);
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    if (album.discogsReleaseId) fetchDetails(album.discogsReleaseId).then((d) => live && setDetails(d));
+    fetchFacts(album.artist, album.title).then((f) => live && setFacts(f));
+    fetchRecs(album.artist, album.title).then((r) => live && setRecs(r));
+    return () => { live = false; };
+  }, [album.id, album.discogsReleaseId, album.artist, album.title]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") navigate("/shelf"); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate]);
+
+  const d = details?.status === "ok" ? details.data : null;
+  const rows: [string, string | null, boolean?][] = [
+    ["Released", d?.released ? fmtDate(d.released) : album.year ? String(album.year) : null],
+    ["Label", album.labels.join(" · ") || null],
+    ["Cat. no.", album.catalogNos[0] ?? null, true],
+    ["Format", album.format || null],
+    ["Style", d ? (d.styles.length ? d.styles : d.genres).join(", ") || null : null],
+    ["On shelf", album.dateAdded ? `Since ${fmtDate(album.dateAdded)}` : null],
+  ];
+
+  const allRecs = recs?.status === "ok" ? recs.data.recs : [];
+  const shown = visibleRecs(allRecs, shelf, album.artist, 0, 5 * (page + 1));
+  const more = visibleRecs(allRecs, shelf, album.artist, shown.length, 1).length > 0;
+  const tone = cover?.color ? cover : colorFromString(album.labels[0] ?? album.artist);
+
+  async function remove() {
+    await onRemove(album.id);
+    navigate("/shelf");
+  }
+
+  return (
+    <div className="record">
+      <aside className="record-side">
+        <Link to="/shelf" className="back">← Back to shelf</Link>
+        {cover?.url ? <img className="record-cover" src={cover.url} alt={`${album.title} by ${album.artist}`} />
+          : <div className="record-cover placeholder" style={{ background: tone.color, color: tone.ink }}><span>{album.title}</span></div>}
+        <dl className="facts-list">
+          {rows.filter(([, v]) => v).map(([k, v, mono]) => (
+            <div key={k}><dt>{k}</dt><dd className={mono ? "mono" : undefined}>{v}</dd></div>
+          ))}
+        </dl>
+        <button type="button" className="ghost" onClick={remove}>Remove from shelf</button>
+      </aside>
+
+      <main className="record-main">
+        <div className="record-title">
+          <span className="muted">{album.artist}</span>
+          <h1>{album.title}</h1>
+        </div>
+
+        {facts && facts.status !== "empty" && (
+          <section>
+            <div className="section-head">
+              <h2>Fun facts</h2>
+              {facts.status === "ok" && <a href={facts.data.source.url} target="_blank" rel="noreferrer" className="muted">Source: Wikipedia ↗</a>}
+            </div>
+            {facts.status === "ok"
+              ? facts.data.facts.map((f, i) => (
+                  <div key={i} className="fact"><span className="mono">{String(i + 1).padStart(2, "0")}</span><p>{f.text}</p></div>
+                ))
+              : <p className="quiet">{QUIET[facts.status]}</p>}
+          </section>
+        )}
+
+        {recs && (recs.status === "capped" || recs.status === "error" || shown.length > 0) && (
+          <section>
+            <div className="section-head">
+              <h2>Not on your shelf yet</h2>
+              <span className="muted">From Last.fm similar artists, ranked by Claude</span>
+            </div>
+            {shown.length > 0 ? (
+              <div className="recs">{shown.map((r) => <RecCard key={`${r.artist}|${r.title}`} rec={r} />)}</div>
+            ) : (
+              <p className="quiet">{recs.status === "capped" ? "Recommendations are resting until tomorrow." : QUIET.error}</p>
+            )}
+            {more && <button type="button" className="ghost more" onClick={() => setPage((p) => p + 1)}>More</button>}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
