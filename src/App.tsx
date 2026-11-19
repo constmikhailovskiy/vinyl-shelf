@@ -1,3 +1,14 @@
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { Landing } from "./components/Landing";
+import "./theme.css";
+
 export function App() {
-  return <h1>Vinyl Shelf</h1>;
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="*" element={<Landing />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }

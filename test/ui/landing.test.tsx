@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Album } from "../../shared/types";
+
+const store = vi.hoisted(() => ({ shelf: [] as Album[], saved: null as Album[] | null }));
+vi.mock("../../src/lib/store", async (orig) => ({
+  ...(await orig<typeof import("../../src/lib/store")>()),
+  loadShelf: async () => store.shelf,
+  saveShelf: async (a: Album[]) => { store.saved = a; },
+}));
+
+import { Landing } from "../../src/components/Landing";
+
+const csv = readFileSync("test/fixtures/collection.csv", "utf8");
+
+function renderLanding() {
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/shelf" element={<p>shelf page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => { store.shelf = []; store.saved = null; });
+
+describe("Landing", () => {
+  it("imports a Discogs CSV and opens the shelf", async () => {
+    renderLanding();
+    await userEvent.upload(screen.getByLabelText("Import Discogs CSV"), new File([csv], "c.csv", { type: "text/csv" }));
+    await screen.findByText("shelf page");
+    expect(store.saved).toHaveLength(150);
+  });
+
+  it("explains a wrong file and saves nothing", async () => {
+    renderLanding();
+    await userEvent.upload(screen.getByLabelText("Import Discogs CSV"), new File(["a,b\n1,2"], "x.csv", { type: "text/csv" }));
+    expect(await screen.findByText(/doesn't look like a Discogs collection export/)).toBeInTheDocument();
+    expect(store.saved).toBeNull();
+  });
+
+  it("offers the saved shelf first", async () => {
+    store.shelf = csv ? [1, 2, 3].map((i) => ({ id: `discogs:${i}` }) as Album) : [];
+    renderLanding();
+    expect(await screen.findByRole("link", { name: "Open your shelf (3 records)" })).toBeInTheDocument();
+  });
+
+  it("shows the headline and both ways in", () => {
+    renderLanding();
+    expect(screen.getByRole("heading", { name: "Your records" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Start from scratch/ })).toHaveAttribute("href", "/shelf?add=1");
+  });
+});
