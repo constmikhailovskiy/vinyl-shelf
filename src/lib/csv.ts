@@ -1,0 +1,47 @@
+import Papa from "papaparse";
+import { cleanArtist } from "../../shared/normalize";
+import type { Album } from "../../shared/types";
+
+type Row = Record<string, string | undefined>;
+const REQUIRED = ["Artist", "Title", "release_id"];
+
+function list(cell: string | undefined): string[] {
+  const parts = (cell ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return [...new Set(parts)];
+}
+
+function discs(format: string): number {
+  const m = /^(\d+)x/.exec(format.trim());
+  return m ? Number(m[1]) : 1;
+}
+
+/** Parse a Discogs "Collection → Export" CSV into albums. */
+export function parseDiscogsCsv(text: string): { albums: Album[] } | { error: "not_discogs" | "empty" } {
+  if (!text.trim()) return { error: "empty" };
+  const parsed = Papa.parse<Row>(text, { header: true, skipEmptyLines: true });
+  const fields = parsed.meta.fields ?? [];
+  if (!REQUIRED.every((f) => fields.includes(f))) return { error: "not_discogs" };
+
+  const albums: Album[] = [];
+  for (const row of parsed.data) {
+    const releaseId = Number(row.release_id);
+    if (!Number.isInteger(releaseId) || releaseId <= 0) continue;
+    const year = Number(row.Released);
+    const format = (row.Format ?? "").trim();
+    const added = (row["Date Added"] ?? "").trim();
+    albums.push({
+      id: `discogs:${releaseId}`,
+      artist: cleanArtist(row.Artist ?? ""),
+      title: (row.Title ?? "").trim(),
+      year: Number.isInteger(year) && year > 0 ? year : null,
+      labels: list(row.Label),
+      catalogNos: list(row["Catalog#"]),
+      format,
+      discs: discs(format),
+      dateAdded: added ? added.replace(" ", "T") : null,
+      discogsReleaseId: releaseId,
+    });
+  }
+  if (albums.length === 0) return { error: "empty" };
+  return { albums };
+}
