@@ -30,3 +30,16 @@ export function fakeEnv(overrides: Partial<Env> = {}): Env & { KV: ReturnType<ty
     ...overrides,
   } as Env & { KV: ReturnType<typeof fakeKv> };
 }
+
+/** fetch stand-in that answers by URL pattern; unknown URLs fail loudly. */
+export function routeFetch(routes: [RegExp, () => Response | Promise<Response>][]) {
+  const calls: string[] = [];
+  const fn = async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    calls.push(url);
+    const hit = routes.find(([re]) => re.test(url));
+    if (!hit) throw new Error(`unexpected fetch ${url}`);
+    return hit[1]();
+  };
+  return Object.assign(fn, { calls });
+}
