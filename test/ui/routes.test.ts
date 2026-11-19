@@ -13,4 +13,7 @@ describe("record paths", () => {
     const id = "mb-rg:2f3a83f1-e747-43f0-9a87-f89324b1bf23";
     expect(recordIdFromPath(recordPath(album(id)).slice("/r/".length))).toBe(id);
   });
+  it("round-trips a Deezer id", () => {
+    expect(recordIdFromPath(recordPath(album("deezer:6508995")).slice("/r/".length))).toBe("deezer:6508995");
+  });
 });

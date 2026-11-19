@@ -5,15 +5,15 @@ import type { Album } from "../../shared/types";
 export interface AddSearchProps {
   query: string;
   owned: Album[];
-  searchMb(q: string): Promise<Album[]>;
+  searchAlbums(q: string): Promise<Album[]>;
   onAdd(a: Album): Promise<void>;
 }
 
-// MusicBrainz query syntax characters would break a plain-text search.
-const plain = (q: string) => q.replace(/[+\-!(){}[\]^"~*?:\\/&|]/g, " ").trim();
+// Deezer reads quotes and colons as search syntax; keep the visitor's text plain.
+const plain = (q: string) => q.replace(/[":]/g, " ").trim();
 
-/** "Add to shelf" results from MusicBrainz for the text typed in the shelf search. */
-export function AddSearch({ query, owned, searchMb, onAdd }: AddSearchProps) {
+/** "Add to shelf" results from Deezer for the text typed in the shelf search. */
+export function AddSearch({ query, owned, searchAlbums, onAdd }: AddSearchProps) {
   const [results, setResults] = useState<Album[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [added, setAdded] = useState<Set<string>>(new Set());
@@ -24,21 +24,21 @@ export function AddSearch({ query, owned, searchMb, onAdd }: AddSearchProps) {
     let live = true;
     const t = setTimeout(() => {
       setState("loading");
-      searchMb(q)
+      searchAlbums(q)
         .then((r) => { if (live) { setResults(r); setState("idle"); } })
         .catch(() => { if (live) setState("error"); });
     }, 400);
     return () => { live = false; clearTimeout(t); };
-  }, [query, searchMb]);
+  }, [query, searchAlbums]);
 
   if (plain(query).length < 3) return null;
   const ownedKeys = new Set(owned.map((a) => albumKey(a.artist, a.title)));
 
   return (
     <section className="add-results" aria-label="Add to shelf">
-      <div className="section-head"><h2>Add to shelf</h2><span className="muted">From MusicBrainz</span></div>
+      <div className="section-head"><h2>Add to shelf</h2><span className="muted">From Deezer</span></div>
       {state === "loading" && results.length === 0 && <p className="quiet">Searching…</p>}
-      {state === "error" && <p className="quiet">Couldn't search MusicBrainz right now.</p>}
+      {state === "error" && <p className="quiet">Couldn't search right now. Try again in a moment.</p>}
       {state === "idle" && results.length === 0 && <p className="quiet">No albums found.</p>}
       {results.map((a) => {
         const own = ownedKeys.has(albumKey(a.artist, a.title)) || added.has(a.id);

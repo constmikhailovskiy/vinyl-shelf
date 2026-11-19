@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { colorFromString } from "../../shared/normalize";
 import type { Album, CoverInfo, Details, FactsData, Rec, Section } from "../../shared/types";
-import { fetchDetails, fetchFacts, fetchItunesArtwork, fetchRecs } from "../lib/api";
+import { fetchCover, fetchDetails, fetchFacts, fetchRecs } from "../lib/api";
 import { fmtDay as fmtDate } from "../lib/dates";
 import { visibleRecs } from "../lib/recsFilter";
 
@@ -16,7 +16,7 @@ function RecCard({ rec }: { rec: Rec }) {
   const [img, setImg] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    fetchItunesArtwork(rec.artist, rec.title)
+    fetchCover(rec.artist, rec.title)
       .catch(() => null)
       .then((url) => { if (live) setImg(url ?? rec.image ?? null); });
     return () => { live = false; };

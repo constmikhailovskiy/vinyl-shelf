@@ -1,4 +1,4 @@
-import type { Details, FactsData, Rec, Section } from "../../shared/types";
+import type { Album, Details, FactsData, Rec, Section } from "../../shared/types";
 
 async function section<T>(url: string): Promise<Section<T>> {
   try {
@@ -17,11 +17,18 @@ export const fetchFacts = (artist: string, title: string) => section<FactsData>(
 export const fetchRecs = (artist: string, title: string) => section<{ recs: Rec[] }>(`/api/recs?${q(artist, title)}`);
 
 /**
- * iTunes artwork via our Worker (Apple's API is not reliably callable from the browser).
- * `null` means iTunes answered and has no match; a failed lookup throws, so it is not remembered as a miss.
+ * A cover from our Worker (Deezer, then iTunes; neither can be called from the browser directly).
+ * `null` means both answered without a match; a failed lookup throws, so it is not remembered as a miss.
  */
-export async function fetchItunesArtwork(artist: string, title: string): Promise<string | null> {
-  const res = await fetch(`/api/itunes?${q(artist, title)}`);
-  if (!res.ok) throw new Error(`iTunes lookup ${res.status}`);
+export async function fetchCover(artist: string, title: string): Promise<string | null> {
+  const res = await fetch(`/api/cover?${q(artist, title)}`);
+  if (!res.ok) throw new Error(`cover lookup ${res.status}`);
   return ((await res.json()) as { url: string | null }).url;
+}
+
+/** Albums to add to the shelf, from Deezer via our Worker. Throws when the search fails. */
+export async function searchAlbums(query: string): Promise<Album[]> {
+  const res = await fetch(`/api/search?${new URLSearchParams({ q: query })}`);
+  if (!res.ok) throw new Error(`search ${res.status}`);
+  return ((await res.json()) as { albums: Album[] }).albums;
 }

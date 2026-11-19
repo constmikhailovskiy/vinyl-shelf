@@ -6,4 +6,6 @@ export interface Env {
   LASTFM_API_KEY: string;
   DAILY_CAP_USD?: string;
   RATE_LIMITER?: RateLimit;
+  /** Cheaper lookups (covers, search): a higher per-visitor limit than the model routes. */
+  COVER_LIMITER?: RateLimit;
 }

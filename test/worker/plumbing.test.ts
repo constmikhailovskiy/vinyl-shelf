@@ -56,15 +56,6 @@ describe("rate limit", () => {
   });
 });
 
-describe("/api/itunes", () => {
-  it("serves a cached answer without calling Apple", async () => {
-    const env = fakeEnv();
-    await env.KV.put("itunes:cocteau twins|garlands", JSON.stringify({ url: "https://x/600x600bb.jpg" }));
-    const res = await app.request("/api/itunes?artist=Cocteau%20Twins&title=Garlands", {}, env);
-    expect(await res.json()).toEqual({ url: "https://x/600x600bb.jpg" });
-  });
-});
-
 describe("review fixes: rate limit and KV writes", () => {
   const denied = { limit: async () => ({ success: false }) } as unknown as RateLimit;
 
@@ -77,9 +68,8 @@ describe("review fixes: rate limit and KV writes", () => {
     expect(await res.json()).toEqual(cachedSection);
   });
 
-  it("rate-limits uncached iTunes and Discogs lookups", async () => {
+  it("rate-limits uncached Discogs lookups", async () => {
     const env = fakeEnv({ RATE_LIMITER: denied });
-    expect((await app.request("/api/itunes?artist=a&title=b", {}, env)).status).toBe(429);
     expect((await app.request("/api/details/1", {}, env)).status).toBe(429);
   });
 });

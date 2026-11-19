@@ -10,16 +10,6 @@ import { fakeEnv, routeFetch } from "./fakes";
 const fx = (n: string) => readFileSync(`test/fixtures/${n}`, "utf8");
 const json = (v: unknown) => new Response(JSON.stringify(v));
 
-describe("iTunes misses", () => {
-  it("are not written to KV", async () => {
-    const env = fakeEnv();
-    const fetchFn = routeFetch([[/itunes\.apple\.com/, () => new Response(fx("itunes-search.json"))]]);
-    const res = await createApp({ fetch: fetchFn }).request("/api/itunes?artist=Nobody&title=Nothing", {}, env);
-    expect(await res.json()).toEqual({ url: null });
-    expect(env.KV.data.size).toBe(0);
-  });
-});
-
 describe("spend is reserved before the model is called", () => {
   it("answers capped and skips the model when the spend counter cannot be written", async () => {
     const env = fakeEnv();

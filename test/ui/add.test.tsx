@@ -11,14 +11,14 @@ import type { Album } from "../../shared/types";
 const parsed = parseDiscogsCsv(readFileSync("test/fixtures/collection.csv", "utf8"));
 const albums = "albums" in parsed ? parsed.albums : [];
 
-const mbAlbum = (artist: string, title: string, id: string): Album => ({
-  id: `mb-rg:${id}`, artist, title, year: 1992, labels: [], catalogNos: [], format: "Album", discs: 1, dateAdded: null, mbReleaseGroupId: id,
+const dzAlbum = (artist: string, title: string, id: string): Album => ({
+  id: `deezer:${id}`, artist, title, year: 1992, labels: [], catalogNos: [], format: "Album", discs: 1, dateAdded: null, deezerAlbumId: Number(id.replace(/\D/g, "")) || 1,
 });
 
-function renderShelf(searchMb: (q: string) => Promise<Album[]>, onAdd = vi.fn(async (_a: Album) => {})) {
+function renderShelf(searchAlbums: (q: string) => Promise<Album[]>, onAdd = vi.fn(async (_a: Album) => {})) {
   render(
     <MemoryRouter>
-      <ShelfView albums={albums} covers={{}} resolved={150} searchMb={searchMb} onAdd={onAdd} />
+      <ShelfView albums={albums} covers={{}} resolved={150} searchAlbums={searchAlbums} onAdd={onAdd} />
     </MemoryRouter>,
   );
   return onAdd;
@@ -35,20 +35,26 @@ describe("find or add a record", () => {
   });
 
   it("adds an album found on MusicBrainz", async () => {
-    const onAdd = renderShelf(async () => [mbAlbum("Lush", "Spooky", "rg-1")]);
+    const onAdd = renderShelf(async () => [dzAlbum("Lush", "Spooky", "rg-1")]);
     await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
     await userEvent.click(await screen.findByRole("button", { name: "Add Spooky by Lush to shelf" }));
-    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ id: "mb-rg:rg-1", title: "Spooky" }));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ id: "deezer:rg-1", title: "Spooky" }));
   });
 
   it("marks results you already own", async () => {
-    renderShelf(async () => [mbAlbum("Cocteau Twins", "Heaven or Las Vegas", "rg-2")]);
+    renderShelf(async () => [dzAlbum("Cocteau Twins", "Heaven or Las Vegas", "rg-2")]);
     await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "heaven or");
     expect(await screen.findByText("On your shelf")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Add Heaven or Las Vegas/ })).not.toBeInTheDocument();
   });
 
-  it("does not search MusicBrainz for fewer than 3 characters", async () => {
+  it("credits Deezer for the results", async () => {
+    renderShelf(async () => [dzAlbum("Lush", "Spooky", "rg-1")]);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
+    expect(await screen.findByText("From Deezer")).toBeInTheDocument();
+  });
+
+  it("does not search for fewer than 3 characters", async () => {
     const search = vi.fn(async () => []);
     renderShelf(search);
     await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "he");

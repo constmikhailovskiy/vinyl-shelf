@@ -16,6 +16,11 @@ function fold(s: string): string {
   return folded || s.trim().toLowerCase();
 }
 
+/** "Spooky (2023 Remaster)" and "Vienna [Deluxe Edition]" → the plain title. */
+export function stripEdition(title: string): string {
+  return title.replace(/\s*[([][^)\]]*[)\]]\s*/g, " ").trim() || title;
+}
+
 /** Stable key for "is this the same album?", used to hide owned albums from recommendations. */
 export function albumKey(artist: string, title: string): string {
   return `${fold(cleanArtist(artist))}|${fold(title)}`;

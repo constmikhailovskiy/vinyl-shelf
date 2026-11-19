@@ -13,7 +13,6 @@ vi.mock("../../src/lib/store", () => ({
 }));
 vi.mock("../../src/lib/covers", () => ({
   resolveCover: async (a: Album) => ({ url: `https://caa.example/${a.id}`, color: "#111111", ink: "#F4F3EF", resolvedAt: "now" }),
-  probeImage: async () => true,
   coverColor: async () => null,
 }));
 

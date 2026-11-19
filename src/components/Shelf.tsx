@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { albumKey } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
 import { groupAlbums, type SortKey } from "../lib/group";
-import { mb } from "../lib/mbClient";
+import { searchAlbums } from "../lib/api";
 import { useShelf } from "../lib/useShelf";
 import { AddSearch } from "./AddSearch";
 import { GridView } from "./GridView";
@@ -29,14 +29,14 @@ export interface ShelfViewProps {
   albums: Album[];
   covers: Record<string, CoverInfo>;
   resolved: number;
-  searchMb?: (q: string) => Promise<Album[]>;
+  searchAlbums?: (q: string) => Promise<Album[]>;
   onAdd?: (a: Album) => Promise<void>;
   autoFocusSearch?: boolean;
 }
 
 const folded = (q: string) => albumKey("", q).slice(1);
 
-export function ShelfView({ albums, covers, resolved, searchMb, onAdd, autoFocusSearch = false }: ShelfViewProps) {
+export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false }: ShelfViewProps) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View>(() => readPref("vs:view", ["spines", "grid"] as const, "spines"));
   const [sort, setSort] = useState<SortKey>(() => readPref("vs:sort", ["label", "artist", "year", "added"] as const, "label"));
@@ -80,7 +80,7 @@ export function ShelfView({ albums, covers, resolved, searchMb, onAdd, autoFocus
           </label>
         </div>
       </div>
-      {searchMb && onAdd && <AddSearch query={query} owned={albums} searchMb={searchMb} onAdd={onAdd} />}
+      {searchAlbums && onAdd && <AddSearch query={query} owned={albums} searchAlbums={searchAlbums} onAdd={onAdd} />}
       {albums.length === 0 ? (
         <p className="empty">Your shelf is empty. Import a Discogs CSV on the start page, or search above to add records one by one.</p>
       ) : shown.length === 0 ? (
@@ -93,8 +93,6 @@ export function ShelfView({ albums, covers, resolved, searchMb, onAdd, autoFocus
     </>
   );
 }
-
-const searchMb = (q: string) => mb.searchReleaseGroups(q, { priority: true });
 
 export function ShelfPage() {
   const shelf = useShelf();
@@ -115,7 +113,7 @@ export function ShelfPage() {
             albums={shelf.albums}
             covers={shelf.covers}
             resolved={shelf.resolved}
-            searchMb={searchMb}
+            searchAlbums={searchAlbums}
             onAdd={shelf.add}
             autoFocusSearch={adding}
           />

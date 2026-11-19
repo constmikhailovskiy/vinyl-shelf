@@ -8,5 +8,9 @@
   // Create with `wrangler kv namespace create KV` and paste the id here before deploying.
   "kv_namespaces": [{ "binding": "KV", "id": "REPLACE_WITH_KV_ID" }],
   // 20 model-backed requests a minute per visitor (fun facts and recommendations).
-  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }]
+  // Covers and search are cheap lookups: 300 a minute per visitor, enough for a first import.
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "COVER_LIMITER", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } }
+  ]
 }

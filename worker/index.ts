@@ -7,6 +7,7 @@ import { getDetails } from "./discogs";
 import type { Env } from "./env";
 import { buildFacts } from "./facts";
 import type { FetchFn } from "./http";
+import { findDeezerCover, searchDeezer } from "./deezer";
 import { findArtwork } from "./itunes";
 import { anthropicLlm, type Llm } from "./llm";
 import { getCandidates, rankRecs } from "./recs";
@@ -44,9 +45,9 @@ export function createApp(deps: Deps = {}) {
    * 20 uncached lookups a minute per visitor (cached answers are free and never limited).
    * Without the binding (local dev) there is no limit; production config always binds it.
    */
-  async function overLimit(env: Env, ip: string | undefined): Promise<boolean> {
-    if (!env.RATE_LIMITER) return false;
-    const { success } = await env.RATE_LIMITER.limit({ key: ip ?? "anon" });
+  async function overLimit(env: Env, ip: string | undefined, limiter = env.RATE_LIMITER): Promise<boolean> {
+    if (!limiter) return false;
+    const { success } = await limiter.limit({ key: ip ?? "anon" });
     return !success;
   }
 
@@ -61,21 +62,32 @@ export function createApp(deps: Deps = {}) {
     }
   }
 
-  app.get("/api/itunes", async (c) => {
+  // Cover for one album: Deezer, then iTunes. Only hits are stored, misses would spend KV writes.
+  app.get("/api/cover", async (c) => {
     const artist = c.req.query("artist") ?? "";
     const title = c.req.query("title") ?? "";
     if (!artist || !title) return c.json({ url: null }, 400);
-    const key = `itunes:${albumKey(artist, title)}`;
+    const key = `cover:${albumKey(artist, title)}`;
     try {
       const hit = await c.env.KV.get<{ url: string }>(key, "json");
       if (hit) return c.json(hit);
-      if (await overLimit(c.env, c.req.header("cf-connecting-ip"))) return c.json({ url: null }, 429);
-      const url = await findArtwork(artist, title, fetchFn);
-      // Only hits are stored: misses would spend the daily KV write quota on nothing.
+      if (await overLimit(c.env, c.req.header("cf-connecting-ip"), c.env.COVER_LIMITER)) return c.json({ url: null }, 429);
+      const url = (await findDeezerCover(artist, title, fetchFn)) ?? (await findArtwork(artist, title, fetchFn));
       if (url) await c.env.KV.put(key, JSON.stringify({ url }), { expirationTtl: 30 * DAY });
       return c.json({ url });
     } catch {
       return c.json({ url: null }, 502);
+    }
+  });
+
+  app.get("/api/search", async (c) => {
+    const q = (c.req.query("q") ?? "").trim();
+    if (q.length < 2) return c.json({ albums: [] }, 400);
+    if (await overLimit(c.env, c.req.header("cf-connecting-ip"), c.env.COVER_LIMITER)) return c.json({ albums: [] }, 429);
+    try {
+      return c.json({ albums: await searchDeezer(q, fetchFn) });
+    } catch {
+      return c.json({ albums: [] }, 502);
     }
   });
 

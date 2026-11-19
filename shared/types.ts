@@ -11,6 +11,7 @@ export interface Album {
   dateAdded: string | null;
   discogsReleaseId?: number;
   mbReleaseGroupId?: string;
+  deezerAlbumId?: number;
 }
 
 export type Ink = "#141414" | "#F4F3EF";

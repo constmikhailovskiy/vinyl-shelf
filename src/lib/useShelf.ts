@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inkFor } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
-import { fetchItunesArtwork } from "./api";
-import { coverColor, probeImage, resolveCover, type CoverDeps } from "./covers";
-import { mb } from "./mbClient";
+import { fetchCover } from "./api";
+import { coverColor, resolveCover, type CoverDeps } from "./covers";
+import { createRateQueue } from "./queue";
 import { getCover, loadShelf, removeAlbum, saveShelf, setCover } from "./store";
 
 
-const deps: CoverDeps = { mb, probe: probeImage, itunes: fetchItunesArtwork, now: () => new Date() };
+// About 4 lookups a second: a 150-record import fills in within a minute, well under Deezer's limits.
+const lookups = createRateQueue(250);
+const deps: CoverDeps = { cover: (artist, title) => lookups(() => fetchCover(artist, title)), now: () => new Date() };
 
 /** Resolves, colours and stores one album's cover. Throws when a source failed (nothing stored). */
 async function findCover(album: Album, cached: CoverInfo | undefined): Promise<CoverInfo> {

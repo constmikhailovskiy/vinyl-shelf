@@ -5,7 +5,7 @@ covers as spines or a grid, and open any record for sourced fun facts and 3–5 
 
 - Front end: Vite + React. The collection lives in the visitor's browser (IndexedDB), no accounts.
 - API: Hono on a Cloudflare Worker (`worker/`), cached per album in Workers KV.
-- Covers: Cover Art Archive via MusicBrainz, iTunes as a fallback. Fun facts: Wikipedia + Claude Haiku 5.5,
+- Covers and search: Deezer (through the Worker), iTunes as a fallback. Fun facts: Wikipedia + Claude Haiku 5.5,
   kept only when their quote is really in the article. Recommendations: Last.fm similar artists, ranked by Haiku.
 
 Design: `docs/superpowers/specs/2026-11-19-vinyl-shelf-design.md`. Plan: `docs/superpowers/plans/`.
@@ -20,7 +20,7 @@ pnpm test                        # offline, no keys needed
 pnpm typecheck
 ```
 
-Without keys the site still works: covers and search come from the browser; fun facts, recommendations and
+Without keys the site still works: covers and search need no keys; fun facts, recommendations and
 Discogs details show "Couldn't load this right now."
 
 ## Keys (`.dev.vars` locally, Worker secrets in production)
@@ -60,5 +60,5 @@ Switch to Workers Paid ($5/month) if the site gets traffic.
   genres/styles/release date, never images; the footer credits Discogs.
 - **Last.fm API terms**: non-commercial use and attribution.
 - **Apple iTunes Search API**: artwork may be shown to promote the album; check the current terms.
-- **MusicBrainz / Cover Art Archive**: free; the browser stays under 1 request/second per visitor.
+- **Deezer API**: free, attribution expected, restrictions on commercial use; covers are shown, not re-hosted.
 - **Wikipedia**: facts link to the article (CC BY-SA).

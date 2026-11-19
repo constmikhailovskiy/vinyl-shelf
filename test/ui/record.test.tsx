@@ -15,7 +15,7 @@ vi.mock("../../src/lib/api", () => ({
   fetchDetails: async () => { api.detailsCalls++; return api.details; },
   fetchFacts: async () => api.facts,
   fetchRecs: async () => api.recs,
-  fetchItunesArtwork: async () => null,
+  fetchCover: async () => null,
 }));
 
 import { RecordView } from "../../src/components/RecordView";
