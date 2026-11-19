@@ -2,7 +2,7 @@ import { useEffect, useState, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { parseDiscogsCsv } from "../lib/csv";
 import { loadShelf, mergeAlbums, saveShelf } from "../lib/store";
-import { Haze } from "./Haze";
+import { FilmBackdrop } from "./FilmBackdrop";
 import { Header } from "./Header";
 import { Mark } from "./Mark";
 
@@ -38,7 +38,7 @@ export function Landing() {
 
   return (
     <div className="landing">
-      <Haze />
+      <FilmBackdrop />
       <Header />
       <section className="hero">
         <h1 aria-label="Your records">

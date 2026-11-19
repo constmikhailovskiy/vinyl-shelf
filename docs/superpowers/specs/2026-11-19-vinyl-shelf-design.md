@@ -87,7 +87,12 @@ One repo, one deploy: the Worker serves the built SPA as static assets and the A
 - Every album also gets a normalized `artist|title` key (lowercased, diacritics folded, Discogs suffix stripped,
   punctuation removed) used to exclude owned albums from recommendations.
 
-### Covers (browser)
+### Covers (changed 2026-11-19: Deezer replaced MusicBrainz, which was often 10–15 s or "busy")
+
+Covers and search go through the Worker: `/api/cover` (Deezer, then iTunes; hits cached in KV) and
+`/api/search` (Deezer). The text below is the original MusicBrainz design, kept for history.
+
+### Covers (browser, original)
 
 Order per album: MusicBrainz lookup (CSV: by Discogs release URL relation; search: the release group) → Cover
 Art Archive front 500px → iTunes artwork 600px by artist + title → typographic placeholder. Resolved cover URL
@@ -131,13 +136,11 @@ the accent. The mark appears only here and at the end of the landing headline (l
 **Landing.** "Your records" + large mark; one line of what it does; full-width hairline rows: **Import Discogs
 CSV** (accent round arrow; file picker + drop zone) and **Start from scratch** (opens search); a 3-step strip
 (Export from Discogs · Drop the file here · Pull a record).
-Behind it, a dimmed moving background in the spirit of faded 70s film stock (owner's reference: the visual
-mood around Boards of Canada's latest release; nothing copied): four heavily blurred haze blobs in faded
-orange, teal, straw and dusty rose drifting over 40–60 s, a slow light sweep, animated film grain, and a
-veil gradient in the page colour that darkens towards the text (≈50% at the top, ≈97% at the bottom), so
-the headline and rows stay fully legible. Pure CSS + inline SVG, no images; frozen under
-`prefers-reduced-motion`. Landing page only. Later option: swap the CSS haze for blurred AI-generated
-stills behind the same veil.
+Behind it, a dimmed home movie from a past that didn't quite happen (owner's direction, 2026-11-19): one of
+five loops picked at random per visit, cut from Prelinger Archives films with a Public Domain dedication
+(credits in `public/film/CREDITS.md`). Each loop is slowed to 65%, played forward then backwards, some shots
+mirrored into symmetry, graded off-colour; in the browser: gate weave, flicker, grain, dust, a scratch, a
+vignette and the readability veil. A credit line names the film. Still frame under `prefers-reduced-motion`.
 
 **Shelf.** Title "Shelf" + count; **Spines / Grid** switch; sort pills (label · artist · year · added — fixed
 as mocked, owner liked it: small uppercase mono pills, active one filled with the accent); find-or-add search.
