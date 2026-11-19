@@ -1,0 +1,41 @@
+import { get, set } from "idb-keyval";
+import type { Album, CoverInfo } from "../../shared/types";
+
+// The shelf lives only in this browser (IndexedDB); there are no accounts.
+const SHELF = "shelf";
+const coverKey = (id: string) => `cover:${id}`;
+
+/** Import wins on the same id; albums only in `existing` (e.g. added by search) are kept. */
+export function mergeAlbums(existing: Album[], incoming: Album[]): Album[] {
+  const fresh = new Map(incoming.map((a) => [a.id, a]));
+  const merged = existing.map((a) => fresh.get(a.id) ?? a);
+  const known = new Set(existing.map((a) => a.id));
+  return [...merged, ...incoming.filter((a) => !known.has(a.id))];
+}
+
+export async function loadShelf(): Promise<Album[]> {
+  return (await get<Album[]>(SHELF)) ?? [];
+}
+
+export async function saveShelf(albums: Album[]): Promise<void> {
+  await set(SHELF, albums);
+}
+
+export async function removeAlbum(id: string): Promise<Album[]> {
+  const next = (await loadShelf()).filter((a) => a.id !== id);
+  await saveShelf(next);
+  return next;
+}
+
+export async function getCover(id: string): Promise<CoverInfo | undefined> {
+  return get<CoverInfo>(coverKey(id));
+}
+
+export async function setCover(id: string, cover: CoverInfo): Promise<void> {
+  await set(coverKey(id), cover);
+}
+
+/** The shelf as JSON, for a manual backup. */
+export async function exportShelf(): Promise<string> {
+  return JSON.stringify(await loadShelf(), null, 2);
+}
