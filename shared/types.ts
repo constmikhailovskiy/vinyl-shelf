@@ -1,0 +1,58 @@
+/** One record on a shelf. `id` is `discogs:<releaseId>` or `mb-rg:<release-group mbid>`. */
+export interface Album {
+  id: string;
+  artist: string;
+  title: string;
+  year: number | null;
+  labels: string[];
+  catalogNos: string[];
+  format: string;
+  discs: number;
+  dateAdded: string | null;
+  discogsReleaseId?: number;
+  mbReleaseGroupId?: string;
+}
+
+export type Ink = "#141414" | "#F4F3EF";
+
+/** Result of looking up a cover; `url: null` is a remembered miss. */
+export interface CoverInfo {
+  url: string | null;
+  color: string;
+  ink: Ink;
+  resolvedAt: string;
+  mbReleaseGroupId?: string;
+}
+
+export interface Details {
+  genres: string[];
+  styles: string[];
+  released: string | null;
+}
+
+export interface Fact {
+  text: string;
+  quote: string;
+}
+
+export type Section<T> =
+  | { status: "ok"; data: T }
+  | { status: "empty" }
+  | { status: "capped" }
+  | { status: "error" };
+
+export interface FactsData {
+  facts: Fact[];
+  source: { title: string; url: string };
+}
+
+export interface Candidate {
+  artist: string;
+  title: string;
+  mbid?: string;
+  image?: string;
+}
+
+export interface Rec extends Candidate {
+  why: string;
+}
