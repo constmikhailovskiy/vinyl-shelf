@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { albumKey } from "../shared/normalize";
-import type { Details, FactsData, Section } from "../shared/types";
+import type { Details, FactsData, Rec, Section } from "../shared/types";
 import { addSpend, underCap } from "./budget";
 import { cached } from "./cache";
 import { getDetails } from "./discogs";
@@ -9,6 +9,7 @@ import { buildFacts } from "./facts";
 import type { FetchFn } from "./http";
 import { findArtwork } from "./itunes";
 import { anthropicLlm, type Llm } from "./llm";
+import { getCandidates, rankRecs } from "./recs";
 import { findArticle } from "./wikipedia";
 
 const DAY = 24 * 60 * 60;
@@ -97,6 +98,27 @@ export function createApp(deps: Deps = {}) {
       return c.json(await writeSection(kv, key, section));
     } catch {
       return c.json({ status: "error" } satisfies Section<FactsData>);
+    }
+  });
+
+  app.get("/api/recs", async (c) => {
+    const artist = c.req.query("artist") ?? "";
+    const title = c.req.query("title") ?? "";
+    if (!artist || !title) return c.json({ status: "error" }, 400);
+    const kv = c.env.KV;
+    const key = `recs:${albumKey(artist, title)}`;
+    const hit = await readSection<{ recs: Rec[] }>(kv, key);
+    if (hit) return c.json(hit);
+    try {
+      const candidates = await getCandidates(artist, c.env.LASTFM_API_KEY, fetchFn);
+      if (!candidates.length) return c.json(await writeSection<{ recs: Rec[] }>(kv, key, { status: "empty" }));
+      if (!(await underCap(kv, c.env))) return c.json({ status: "capped" } satisfies Section<{ recs: Rec[] }>);
+      const { recs, usd } = await rankRecs({ artist, title }, candidates, llmFor(c.env));
+      await addSpend(kv, usd);
+      const section: Section<{ recs: Rec[] }> = recs.length ? { status: "ok", data: { recs } } : { status: "empty" };
+      return c.json(await writeSection(kv, key, section));
+    } catch {
+      return c.json({ status: "error" } satisfies Section<{ recs: Rec[] }>);
     }
   });
 
