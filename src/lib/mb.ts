@@ -1,14 +1,13 @@
 import type { Album } from "../../shared/types";
-import { createRateQueue } from "./queue";
+import { createRateQueue, type Run } from "./queue";
 
 type FetchFn = (input: string) => Promise<Response>;
-type Run = <T>(job: () => Promise<T>) => Promise<T>;
 
 const API = "https://musicbrainz.org/ws/2";
 
 export interface Mb {
   forDiscogs(releaseId: number): Promise<{ releaseId: string } | null>;
-  searchReleaseGroups(query: string): Promise<Album[]>;
+  searchReleaseGroups(query: string, opts?: { priority?: boolean }): Promise<Album[]>;
 }
 
 interface ArtistCredit { name: string; joinphrase?: string }
@@ -39,15 +38,19 @@ function toAlbum(rg: ReleaseGroup): Album {
 
 /** MusicBrainz client. All calls share one queue so a visitor stays under 1 request/second. */
 export function createMb(
-  fetchFn: FetchFn = (u) => fetch(u, { headers: { accept: "application/json" } }),
+  // 15 s timeout: one hung request would otherwise stall the whole queue (MusicBrainz can take ~10 s when busy).
+  fetchFn: FetchFn = (u) => fetch(u, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15_000) }),
   run: Run = createRateQueue(1100),
 ): Mb {
-  async function getJson(url: string): Promise<unknown | null> {
-    const res = await run(() => fetchFn(url));
-    if (res.status === 404) return null;
-    // 503 means "busy": throw so callers do not remember a miss.
-    if (!res.ok) throw new Error(`MusicBrainz ${res.status}`);
-    return res.json();
+  async function getJson(url: string, priority = false): Promise<unknown | null> {
+    // 503 means "busy, slow down": try twice more (the queue spaces the retries), then throw
+    // so callers do not remember a miss.
+    for (let attempt = 0; ; attempt++) {
+      const res = await run(() => fetchFn(url), { priority });
+      if (res.status === 404) return null;
+      if (res.ok) return res.json();
+      if (res.status !== 503 || attempt >= 2) throw new Error(`MusicBrainz ${res.status}`);
+    }
   }
 
   return {
@@ -59,9 +62,9 @@ export function createMb(
       const rel = data?.relations?.find((r) => r["target-type"] === "release" && r.release);
       return rel?.release ? { releaseId: rel.release.id } : null;
     },
-    async searchReleaseGroups(query) {
+    async searchReleaseGroups(query, opts = {}) {
       const q = encodeURIComponent(`${query} AND (primarytype:album OR primarytype:ep)`);
-      const data = (await getJson(`${API}/release-group?query=${q}&fmt=json&limit=10`)) as
+      const data = (await getJson(`${API}/release-group?query=${q}&fmt=json&limit=10`, opts.priority)) as
         | { "release-groups"?: ReleaseGroup[] }
         | null;
       return (data?.["release-groups"] ?? []).map(toAlbum);

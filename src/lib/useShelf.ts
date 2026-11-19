@@ -3,10 +3,10 @@ import { inkFor } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
 import { fetchItunesArtwork } from "./api";
 import { dominantColor, probeImage, resolveCover, type CoverDeps } from "./covers";
-import { createMb } from "./mb";
+import { mb } from "./mbClient";
 import { getCover, loadShelf, removeAlbum, saveShelf, setCover } from "./store";
 
-const mb = createMb();
+
 const deps: CoverDeps = { mb, probe: probeImage, itunes: fetchItunesArtwork, now: () => new Date() };
 
 /** Loads an image with CORS so its average colour can be read; null when blocked. */

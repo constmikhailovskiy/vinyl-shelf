@@ -16,4 +16,14 @@ describe("createRateQueue", () => {
     await expect(run(async () => { throw new Error("boom"); })).rejects.toThrow("boom");
     await expect(run(async () => 42)).resolves.toBe(42);
   });
+  it("runs a priority job before jobs already waiting", async () => {
+    let t = 0;
+    const order: string[] = [];
+    const run = createRateQueue(100, { now: () => t, sleep: async (ms) => { t += ms; } });
+    const a = run(async () => { order.push("a"); });
+    const b = run(async () => { order.push("b"); });
+    const c = run(async () => { order.push("search"); }, { priority: true });
+    await Promise.all([a, b, c]);
+    expect(order).toEqual(["a", "search", "b"]);
+  });
 });

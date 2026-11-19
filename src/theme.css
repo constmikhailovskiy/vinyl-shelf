@@ -164,3 +164,14 @@ button { font: inherit; color: inherit; }
 .rec-name { display: flex; flex-direction: column; font-size: 13px; line-height: 1.35; }
 .rec-why { font-size: 14px; line-height: 1.45; }
 .more { margin: 16px var(--gutter); align-self: flex-start; }
+
+/* Find or add */
+.find { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 999px; color: var(--muted); }
+.find input { width: 180px; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 14px; outline: none; }
+.find:focus-within { border-color: var(--accent); }
+.add-results { border-bottom: 1px solid var(--rule); }
+.add-results .section-head { padding-top: 20px; }
+.add-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px var(--gutter); border-bottom: 1px solid var(--rule); }
+.add-row:last-child { border-bottom: 0; }
+.add-text { display: flex; flex-direction: column; min-width: 0; font-size: 15px; }
+.add-owned { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }

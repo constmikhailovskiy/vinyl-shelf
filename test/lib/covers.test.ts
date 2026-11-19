@@ -30,6 +30,18 @@ describe("createMb", () => {
     const mb = createMb(async () => json('{"error":"busy"}', 503), instant);
     await expect(mb.forDiscogs(1)).rejects.toThrow();
   });
+  it("retries when MusicBrainz is busy and then succeeds", async () => {
+    const answers = [json('{"error":"busy"}', 503), json(fixture("mb-url-lookup.json"))];
+    const fetchFn = vi.fn(async (_url: string) => answers.shift()!);
+    const mb = createMb(fetchFn, instant);
+    expect(await mb.forDiscogs(62111)).toEqual({ releaseId: "fa26e26a-2aa4-4767-a019-e0163606b3e5" });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+  it("gives up after three busy answers", async () => {
+    const fetchFn = vi.fn(async (_url: string) => json('{"error":"busy"}', 503));
+    await expect(createMb(fetchFn, instant).forDiscogs(1)).rejects.toThrow();
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+  });
   it("searches release groups as albums", async () => {
     const mb = createMb(async () => json(fixture("mb-rg-search.json")), instant);
     const [first] = await mb.searchReleaseGroups("heaven or las vegas");
