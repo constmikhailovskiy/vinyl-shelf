@@ -7,7 +7,9 @@ const coverKey = (id: string) => `cover:${id}`;
 
 /** Import wins on the same id; albums only in `existing` (e.g. added by search) are kept. */
 export function mergeAlbums(existing: Album[], incoming: Album[]): Album[] {
+  // Discogs exports one row per copy: keep one album per release.
   const fresh = new Map(incoming.map((a) => [a.id, a]));
+  incoming = [...fresh.values()];
   const merged = existing.map((a) => fresh.get(a.id) ?? a);
   const known = new Set(existing.map((a) => a.id));
   return [...merged, ...incoming.filter((a) => !known.has(a.id))];

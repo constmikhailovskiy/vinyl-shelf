@@ -13,6 +13,9 @@ import { getCandidates, rankRecs } from "./recs";
 import { findArticle } from "./wikipedia";
 
 const DAY = 24 * 60 * 60;
+// Reserved before every model call, so a failed counter write means "no call", never "free call".
+// Haiku 5.5 facts/recs calls cost about $0.001; the reservation is deliberately generous.
+const RESERVE_USD = 0.002;
 
 export interface Deps {
   fetch?: FetchFn;
@@ -37,28 +40,40 @@ export function createApp(deps: Deps = {}) {
 
   app.get("/api/health", (c) => c.json({ ok: true }));
 
-  // Model-backed routes: 20 requests a minute per visitor when the Workers rate limiter is bound.
-  for (const path of ["/api/facts", "/api/recs"]) {
-    app.use(path, async (c, next) => {
-      const limiter = c.env.RATE_LIMITER;
-      if (limiter) {
-        const ip = c.req.header("cf-connecting-ip") ?? "anon";
-        const { success } = await limiter.limit({ key: ip });
-        if (!success) return c.json({ status: "error" }, 429);
-      }
-      await next();
-    });
+  /**
+   * 20 uncached lookups a minute per visitor (cached answers are free and never limited).
+   * Without the binding (local dev) there is no limit; production config always binds it.
+   */
+  async function overLimit(env: Env, ip: string | undefined): Promise<boolean> {
+    if (!env.RATE_LIMITER) return false;
+    const { success } = await env.RATE_LIMITER.limit({ key: ip ?? "anon" });
+    return !success;
+  }
+
+  /** Reserves spend for one model call; false when over the cap or the counter can't be written. */
+  async function reserve(kv: KVNamespace, env: Env): Promise<boolean> {
+    try {
+      if (!(await underCap(kv, env))) return false;
+      await addSpend(kv, RESERVE_USD);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   app.get("/api/itunes", async (c) => {
     const artist = c.req.query("artist") ?? "";
     const title = c.req.query("title") ?? "";
     if (!artist || !title) return c.json({ url: null }, 400);
+    const key = `itunes:${albumKey(artist, title)}`;
     try {
-      const hit = await cached(c.env.KV, `itunes:${albumKey(artist, title)}`, 30 * DAY, async () => ({
-        url: await findArtwork(artist, title, fetchFn),
-      }));
-      return c.json(hit ?? { url: null });
+      const hit = await c.env.KV.get<{ url: string }>(key, "json");
+      if (hit) return c.json(hit);
+      if (await overLimit(c.env, c.req.header("cf-connecting-ip"))) return c.json({ url: null }, 429);
+      const url = await findArtwork(artist, title, fetchFn);
+      // Only hits are stored: misses would spend the daily KV write quota on nothing.
+      if (url) await c.env.KV.put(key, JSON.stringify({ url }), { expirationTtl: 30 * DAY });
+      return c.json({ url });
     } catch {
       return c.json({ url: null }, 502);
     }
@@ -68,6 +83,9 @@ export function createApp(deps: Deps = {}) {
     const id = Number(c.req.param("releaseId"));
     if (!Number.isInteger(id) || id <= 0) return c.json({ status: "error" }, 400);
     try {
+      const hit = await c.env.KV.get<Section<Details>>(`details:${id}`, "json");
+      if (hit) return c.json(hit);
+      if (await overLimit(c.env, c.req.header("cf-connecting-ip"))) return c.json({ status: "error" }, 429);
       const section = await cached<Section<Details>>(c.env.KV, `details:${id}`, 30 * DAY, async () => {
         const d = await getDetails(id, c.env.DISCOGS_TOKEN, fetchFn);
         return d ? { status: "ok", data: d } : { status: "empty" };
@@ -86,12 +104,12 @@ export function createApp(deps: Deps = {}) {
     const key = `facts:${albumKey(artist, title)}`;
     const hit = await readSection<FactsData>(kv, key);
     if (hit) return c.json(hit);
+    if (await overLimit(c.env, c.req.header("cf-connecting-ip"))) return c.json({ status: "error" }, 429);
     try {
       const article = await findArticle(artist, title, fetchFn);
       if (!article) return c.json(await writeSection<FactsData>(kv, key, { status: "empty" }));
-      if (!(await underCap(kv, c.env))) return c.json({ status: "capped" } satisfies Section<FactsData>);
-      const { facts, usd } = await buildFacts(article, llmFor(c.env));
-      await addSpend(kv, usd);
+      if (!(await reserve(kv, c.env))) return c.json({ status: "capped" } satisfies Section<FactsData>);
+      const { facts } = await buildFacts(article, llmFor(c.env));
       const section: Section<FactsData> = facts.length
         ? { status: "ok", data: { facts, source: { title: article.title, url: article.url } } }
         : { status: "empty" };
@@ -109,12 +127,12 @@ export function createApp(deps: Deps = {}) {
     const key = `recs:${albumKey(artist, title)}`;
     const hit = await readSection<{ recs: Rec[] }>(kv, key);
     if (hit) return c.json(hit);
+    if (await overLimit(c.env, c.req.header("cf-connecting-ip"))) return c.json({ status: "error" }, 429);
     try {
       const candidates = await getCandidates(artist, c.env.LASTFM_API_KEY, fetchFn);
       if (!candidates.length) return c.json(await writeSection<{ recs: Rec[] }>(kv, key, { status: "empty" }));
-      if (!(await underCap(kv, c.env))) return c.json({ status: "capped" } satisfies Section<{ recs: Rec[] }>);
-      const { recs, usd } = await rankRecs({ artist, title }, candidates, llmFor(c.env));
-      await addSpend(kv, usd);
+      if (!(await reserve(kv, c.env))) return c.json({ status: "capped" } satisfies Section<{ recs: Rec[] }>);
+      const { recs } = await rankRecs({ artist, title }, candidates, llmFor(c.env));
       const section: Section<{ recs: Rec[] }> = recs.length ? { status: "ok", data: { recs } } : { status: "empty" };
       return c.json(await writeSection(kv, key, section));
     } catch {

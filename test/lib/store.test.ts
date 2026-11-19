@@ -40,3 +40,11 @@ describe("shelf storage", () => {
     expect(await getCover("discogs:1")).toEqual(c);
   });
 });
+
+describe("mergeAlbums with duplicate rows", () => {
+  it("keeps one album per id from a single import", () => {
+    const a = album("discogs:1", "first copy");
+    const b = album("discogs:1", "second copy");
+    expect(mergeAlbums([], [a, b])).toEqual([b]);
+  });
+});

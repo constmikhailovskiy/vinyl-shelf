@@ -16,9 +16,18 @@ export async function findArticle(artist: string, title: string, fetchFn: FetchF
   if (!search.ok) throw new Error(`Wikipedia search ${search.status}`);
   const pages = ((await search.json()) as { pages?: { title: string; description?: string | null }[] }).pages ?? [];
   const want = folded(title);
-  const page = pages.find(
-    (p) => folded(p.title).startsWith(want) && /album|soundtrack|\bEP\b/i.test(p.description ?? ""),
-  );
+  const by = folded(artist);
+  // Exact title, or "Title (… album)". The artist must appear in the description or the qualifier,
+  // so "Blue" by Joni Mitchell never gets the facts of "Blue Lines" or Weezer's "Blue".
+  const page = pages.find((p) => {
+    const m = /^(.*?)\s*\(([^)]*)\)$/.exec(p.title);
+    const base = folded(m ? m[1]! : p.title);
+    const qualifier = folded(m?.[2] ?? "");
+    const desc = folded(p.description ?? "");
+    if (base !== want) return false;
+    if (!/album|soundtrack|\bep\b/.test(`${desc} ${qualifier}`)) return false;
+    return desc.includes(by) || qualifier.includes(by);
+  });
   if (!page) return null;
 
   const t = encodeURIComponent(page.title);

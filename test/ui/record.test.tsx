@@ -94,6 +94,13 @@ describe("RecordView", () => {
     expect(await screen.findByText("shelf page")).toBeInTheDocument();
   });
 
+  it("opens at the top of the page", async () => {
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    renderRecord(heaven);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
   it("does not ask Discogs about albums added by search", async () => {
     renderRecord({ ...heaven, id: "mb-rg:abc", discogsReleaseId: undefined, mbReleaseGroupId: "abc", year: 1990 } as Album);
     expect(await screen.findByText("1990")).toBeInTheDocument();

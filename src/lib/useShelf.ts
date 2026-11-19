@@ -2,22 +2,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { inkFor } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
 import { fetchItunesArtwork } from "./api";
-import { dominantColor, probeImage, resolveCover, type CoverDeps } from "./covers";
+import { coverColor, probeImage, resolveCover, type CoverDeps } from "./covers";
 import { mb } from "./mbClient";
 import { getCover, loadShelf, removeAlbum, saveShelf, setCover } from "./store";
 
 
 const deps: CoverDeps = { mb, probe: probeImage, itunes: fetchItunesArtwork, now: () => new Date() };
 
-/** Loads an image with CORS so its average colour can be read; null when blocked. */
-function colorOf(url: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(dominantColor(img));
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
+/** Resolves, colours and stores one album's cover. Throws when a source failed (nothing stored). */
+async function findCover(album: Album, cached: CoverInfo | undefined): Promise<CoverInfo> {
+  let cover = await resolveCover(album, deps, cached);
+  if (cover === cached) return cover;
+  if (cover.url) {
+    const color = await coverColor(cover.url);
+    if (color) cover = { ...cover, color, ink: inkFor(color) };
+  }
+  await setCover(album.id, cover);
+  return cover;
 }
 
 /** The shelf plus covers, resolved one by one in the background and kept in IndexedDB. */
@@ -41,12 +42,7 @@ export function useShelf() {
         const cached = await getCover(album.id);
         if (cached) setCovers((c) => ({ ...c, [album.id]: cached }));
         try {
-          let cover = await resolveCover(album, deps, cached);
-          if (cover !== cached && cover.url) {
-            const color = await colorOf(cover.url);
-            if (color) cover = { ...cover, color, ink: inkFor(color) };
-          }
-          if (cover !== cached) await setCover(album.id, cover);
+          const cover = await findCover(album, cached);
           if (token === run.current) setCovers((c) => ({ ...c, [album.id]: cover }));
         } catch {
           // MusicBrainz busy or offline: leave it unresolved, the next visit tries again.
@@ -62,6 +58,14 @@ export function useShelf() {
     const next = [...(await loadShelf()).filter((x) => x.id !== a.id), a];
     await saveShelf(next);
     setAlbums(next);
+    // The background loop only walks the shelf it loaded, so look up the new album's cover here.
+    try {
+      const cover = await findCover(a, await getCover(a.id));
+      setCovers((c) => ({ ...c, [a.id]: cover }));
+    } catch {
+      // A source failed; the next visit tries again.
+    }
+    markAttempted(a.id);
   }, []);
 
   const resolved = albums.filter((a) => attempted.has(a.id)).length;

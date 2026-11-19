@@ -8,7 +8,11 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 /** Keeps only facts whose quote really appears in the article: the model may not invent. */
 export function keepGrounded(facts: Fact[], text: string): Fact[] {
   const haystack = squash(text);
-  return facts.filter((f) => f.quote.trim().length > 0 && haystack.includes(squash(f.quote)));
+  return facts.filter((f) => {
+    const quote = squash(f.quote);
+    // A real sentence, not a word that appears anywhere; and a fact short enough to be a fact.
+    return quote.length >= 40 && f.text.trim().length > 0 && f.text.length <= 300 && haystack.includes(quote);
+  });
 }
 
 export const FACTS_SYSTEM =

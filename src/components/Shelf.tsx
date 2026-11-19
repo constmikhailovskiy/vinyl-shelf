@@ -102,9 +102,9 @@ export function ShelfPage() {
   // Come back from a record to the same place on the shelf.
   useEffect(() => {
     if (!shelf.loaded) return;
-    const y = Number(sessionStorage.getItem("vs:scroll") ?? 0);
+    let y = 0;
+    try { y = Number(sessionStorage.getItem("vs:scroll") ?? 0); } catch { /* storage blocked */ }
     if (y) window.scrollTo(0, y);
-    return () => sessionStorage.setItem("vs:scroll", String(window.scrollY));
   }, [shelf.loaded]);
   return (
     <div className="page">

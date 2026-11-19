@@ -16,7 +16,9 @@ function RecCard({ rec }: { rec: Rec }) {
   const [img, setImg] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    fetchItunesArtwork(rec.artist, rec.title).then((url) => { if (live) setImg(url ?? rec.image ?? null); });
+    fetchItunesArtwork(rec.artist, rec.title)
+      .catch(() => null)
+      .then((url) => { if (live) setImg(url ?? rec.image ?? null); });
     return () => { live = false; };
   }, [rec.artist, rec.title, rec.image]);
   const href = rec.mbid
@@ -54,6 +56,10 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
     fetchRecs(album.artist, album.title).then((r) => live && setRecs(r));
     return () => { live = false; };
   }, [album.id, album.discogsReleaseId, album.artist, album.title]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [album.id]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") navigate("/shelf"); };

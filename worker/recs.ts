@@ -48,6 +48,7 @@ export function keepCandidates(picks: Rec[], candidates: Candidate[]): Rec[] {
   const byKey = new Map(candidates.map((c) => [albumKey(c.artist, c.title), c]));
   const out: Rec[] = [];
   for (const p of picks) {
+    if (!p.why.trim() || p.why.length > 200) continue;
     const c = byKey.get(albumKey(p.artist, p.title));
     if (c && !out.some((o) => o.artist === c.artist && o.title === c.title)) out.push({ ...c, why: p.why });
   }

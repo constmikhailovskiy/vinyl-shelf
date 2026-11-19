@@ -45,7 +45,8 @@ describe("GET /api/facts", () => {
     expect(body.status).toBe("ok");
     expect(body.data.facts).toEqual([{ text: "Sixth album.", quote: realQuote }]);
     expect(body.data.source).toEqual({ title: "Heaven or Las Vegas", url: "https://en.wikipedia.org/wiki/Heaven_or_Las_Vegas" });
-    expect(Number(await env.KV.get(`spend:${new Date().toISOString().slice(0, 10)}`))).toBeCloseTo(0.001);
+    // The reservation (not the measured cost) is what gets counted, before the model runs.
+    expect(Number(await env.KV.get(`spend:${new Date().toISOString().slice(0, 10)}`))).toBe(0.002);
   });
 
   it("serves the second request from KV", async () => {

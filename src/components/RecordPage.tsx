@@ -1,4 +1,5 @@
 import { useParams } from "react-router-dom";
+import { recordIdFromPath } from "../lib/paths";
 import { useShelf } from "../lib/useShelf";
 import { Footer, Header } from "./Header";
 import { RecordView } from "./RecordView";
@@ -7,7 +8,7 @@ import { RecordView } from "./RecordView";
 export function RecordPage() {
   const { id = "" } = useParams();
   const shelf = useShelf();
-  const albumId = id.replace("-", ":");
+  const albumId = recordIdFromPath(id);
   const album = shelf.albums.find((a) => a.id === albumId);
   return (
     <div className="page">

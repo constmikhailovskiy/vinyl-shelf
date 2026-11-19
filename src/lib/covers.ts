@@ -80,12 +80,27 @@ export function dominantColor(img: HTMLImageElement): string | null {
   }
 }
 
-/** Loads an image to check the URL works. */
-export function probeImage(url: string): Promise<boolean> {
+const IMAGE_TIMEOUT_MS = 10_000;
+
+/** Loads an image; null after an error or 10 s, so one stalled image never blocks the cover loop. */
+function loadImage(url: string, cors: boolean): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve(true);
-    img.onerror = () => resolve(false);
+    const timer = setTimeout(() => resolve(null), IMAGE_TIMEOUT_MS);
+    if (cors) img.crossOrigin = "anonymous";
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
     img.src = url;
   });
+}
+
+/** Checks that an image URL actually loads. */
+export async function probeImage(url: string): Promise<boolean> {
+  return (await loadImage(url, false)) !== null;
+}
+
+/** Average colour of the cover at `url`, or null when it can't be read. */
+export async function coverColor(url: string): Promise<string | null> {
+  const img = await loadImage(url, true);
+  return img ? dominantColor(img) : null;
 }

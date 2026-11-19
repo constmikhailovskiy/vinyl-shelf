@@ -64,3 +64,22 @@ describe("/api/itunes", () => {
     expect(await res.json()).toEqual({ url: "https://x/600x600bb.jpg" });
   });
 });
+
+describe("review fixes: rate limit and KV writes", () => {
+  const denied = { limit: async () => ({ success: false }) } as unknown as RateLimit;
+
+  it("serves cached facts even when the limiter would refuse", async () => {
+    const env = fakeEnv({ RATE_LIMITER: denied });
+    const cachedSection = { status: "empty" };
+    await env.KV.put("facts:a|b", JSON.stringify(cachedSection));
+    const res = await app.request("/api/facts?artist=a&title=b", {}, env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(cachedSection);
+  });
+
+  it("rate-limits uncached iTunes and Discogs lookups", async () => {
+    const env = fakeEnv({ RATE_LIMITER: denied });
+    expect((await app.request("/api/itunes?artist=a&title=b", {}, env)).status).toBe(429);
+    expect((await app.request("/api/details/1", {}, env)).status).toBe(429);
+  });
+});
