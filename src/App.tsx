@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Landing } from "./components/Landing";
+import { ShelfPage } from "./components/Shelf";
 import "./theme.css";
 
 export function App() {
@@ -7,6 +8,7 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/shelf" element={<ShelfPage />} />
         <Route path="*" element={<Landing />} />
       </Routes>
     </BrowserRouter>
