@@ -4,6 +4,7 @@ import { fmtDay } from "../lib/dates";
 import { clearMyShare, loadMyShare, saveMyShare, type MyShare } from "../lib/sharedStore";
 import { createShare, deleteShare, expiresOn, ShareError, shareUrl, updateShare } from "../lib/shares";
 import { loadShelf } from "../lib/store";
+import { loadWishlist } from "../lib/wishlist";
 
 function problem(e: unknown): string {
   if (e instanceof ShareError && e.status === 429) return "Too many shares right now. Try again later.";
@@ -34,7 +35,7 @@ export function SharePanel({ albums }: { albums: Album[] }) {
 
   const create = () => run(async () => {
     try {
-      const { id, ownerKey } = await createShare(name.trim(), albums, []);
+      const { id, ownerKey } = await createShare(name.trim(), albums, await loadWishlist());
       const now = new Date().toISOString();
       const m: MyShare = { id, ownerKey, name: name.trim(), createdAt: now, updatedAt: now };
       await saveMyShare(m);
@@ -47,7 +48,7 @@ export function SharePanel({ albums }: { albums: Album[] }) {
   const update = () => run(async () => {
     if (!mine) return;
     try {
-      const { updatedAt } = await updateShare(mine.id, mine.ownerKey, name.trim(), albums, []);
+      const { updatedAt } = await updateShare(mine.id, mine.ownerKey, name.trim(), albums, await loadWishlist());
       const m = { ...mine, name: name.trim(), updatedAt };
       await saveMyShare(m);
       setMine(m);
@@ -134,7 +135,7 @@ export function OwnerNote({ id }: { id: string }) {
     if (!mine || !albums?.length) return;
     setBusy(true);
     try {
-      const { updatedAt } = await updateShare(mine.id, mine.ownerKey, mine.name, albums, []);
+      const { updatedAt } = await updateShare(mine.id, mine.ownerKey, mine.name, albums, await loadWishlist());
       const m = { ...mine, updatedAt };
       await saveMyShare(m);
       setMine(m);

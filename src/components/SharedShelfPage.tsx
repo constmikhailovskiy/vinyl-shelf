@@ -7,6 +7,9 @@ import { useSharedShelf } from "../lib/useSharedShelf";
 import { Footer, Header } from "./Header";
 import { SharedBar } from "./SharedBar";
 import { OwnerNote } from "./SharePanel";
+import { WishlistView } from "./WishlistView";
+import { useClaims } from "../lib/useClaims";
+import { loadMyShare } from "../lib/sharedStore";
 import { ShelfView } from "./Shelf";
 import { Spinner } from "./Spinner";
 
@@ -22,6 +25,12 @@ export function SharedShelfPage() {
   const { id = "" } = useParams();
   const { status, shelf, liked, toggleLiked } = useSharedShelf(id);
   const covers = useSharedCovers(shelf?.albums ?? []);
+  const wishCovers = useSharedCovers(shelf?.wishlist ?? []);
+  const [tab, setTab] = useState<"shelf" | "wishlist">("shelf");
+  // On your own link (this browser shared it) claims are never asked for or shown: the surprise stays yours.
+  const [ownLink, setOwnLink] = useState<boolean | null>(null);
+  useEffect(() => { loadMyShare().then((m) => setOwnLink(m?.id === id)).catch(() => setOwnLink(false)); }, [id]);
+  const claims = useClaims(id);
   const myShelfHref = useMyShelfHref();
   const paths = sharedPaths(id);
 
@@ -50,9 +59,18 @@ export function SharedShelfPage() {
               gone={status === "gone"}
               myShelfHref={myShelfHref}
               onToggleLiked={() => void toggleLiked()}
+              wishCount={shelf.wishlist.length}
+              tab={tab}
+              onTab={setTab}
             />
             <OwnerNote id={id} />
-            <ShelfView albums={shelf.albums} covers={covers} resolved={shelf.albums.length} readOnly paths={paths} title={shelf.name} />
+            {tab === "wishlist" && shelf.wishlist.length > 0 ? (
+              ownLink === null ? null : (
+                <WishlistView items={shelf.wishlist} covers={wishCovers} mode={{ kind: "visitor", claims: ownLink ? null : claims }} />
+              )
+            ) : (
+              <ShelfView albums={shelf.albums} covers={covers} resolved={shelf.albums.length} readOnly paths={paths} title={shelf.name} />
+            )}
           </>
         )}
       </main>

@@ -27,6 +27,7 @@ import { SharePanel } from "../../src/components/SharePanel";
 import { ShareError } from "../../src/lib/shares";
 import { loadMyShare, saveMyShare } from "../../src/lib/sharedStore";
 import { saveShelf } from "../../src/lib/store";
+import { addWish } from "../../src/lib/wishlist";
 
 const album: Album = {
   id: "discogs:1", artist: "A", title: "T", year: 1990, labels: ["L"], catalogNos: [], format: "LP", discs: 1, dateAdded: null,
@@ -60,6 +61,7 @@ describe("SharePanel", () => {
     fireEvent.click(create);
     fireEvent.click(create);
     expect(create).toBeDisabled();
+    await waitFor(() => expect(sh.create).toHaveBeenCalled());
     finish({ id: ID, ownerKey: "key" });
     expect(await screen.findByDisplayValue(`${location.origin}/s/${ID}`)).toBeInTheDocument();
     expect(sh.create).toHaveBeenCalledTimes(1);
@@ -118,6 +120,36 @@ describe("SharePanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Update shared shelf" }));
     expect(await screen.findByRole("button", { name: "Create link" })).toBeInTheDocument();
     expect(await loadMyShare()).toBeNull();
+  });
+});
+
+describe("sharing the wishlist", () => {
+  const wish: Album = { ...album, id: "deezer:9", title: "Spooky", artist: "Lush" };
+
+  it("Create link and Update shared shelf upload the wishlist", async () => {
+    await saveShelf([album]);
+    await addWish(wish);
+    sh.create.mockResolvedValue({ id: ID, ownerKey: "key" });
+    sh.update.mockResolvedValue({ updatedAt: "2026-11-21T00:00:00Z" });
+    panel();
+    await userEvent.click(await screen.findByRole("button", { name: "Share your shelf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create link" }));
+    expect(sh.create).toHaveBeenCalledWith("My shelf", [album], [expect.objectContaining({ id: "deezer:9" })]);
+    await userEvent.click(await screen.findByRole("button", { name: "Update shared shelf" }));
+    expect(sh.update).toHaveBeenCalledWith(ID, "key", "My shelf", [album], [expect.objectContaining({ id: "deezer:9" })]);
+  });
+
+  it("the owner note's Update uploads the wishlist too", async () => {
+    await saveMyShare(mine);
+    await saveShelf([album]);
+    await addWish(wish);
+    sh.fetch.mockResolvedValue({ name: "Konstie", albums: [album], wishlist: [], createdAt: mine.createdAt, updatedAt: mine.updatedAt });
+    sh.update.mockResolvedValue({ updatedAt: "2026-11-21T00:00:00Z" });
+    render(<MemoryRouter initialEntries={[`/s/${ID}`]}><AppRoutes /></MemoryRouter>);
+    const button = await screen.findByRole("button", { name: "Update shared shelf" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    expect(sh.update).toHaveBeenCalledWith(ID, "key", "Konstie", [album], [expect.objectContaining({ id: "deezer:9" })]);
   });
 });
 

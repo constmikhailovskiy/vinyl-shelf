@@ -443,3 +443,14 @@ button.row.secondary { color: var(--muted); }
 .wish-btn { min-height: 36px; font-size: 13px; }
 .rec-wish { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .rec-wished, .rec-nomatch { font-size: 12px; }
+
+/* Shared wishlist: tabs, the quiet "show what's taken" line, claim controls. */
+.shared-tabs { flex: none; }
+.claims-reveal { padding: 14px var(--gutter) 0; }
+.link-btn { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px;
+  text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; cursor: pointer; }
+.link-btn:hover { color: var(--fg); text-decoration-color: var(--accent); }
+.claim { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.claim-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--accent); }
+.claim-taken, .claim-note { font-size: 12px; }
+.claim-note { color: var(--accent); }

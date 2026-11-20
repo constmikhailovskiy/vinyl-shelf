@@ -18,7 +18,15 @@ type Mode =
 
 /** Wishlist records as cover cards: the owner's page, or the Wishlist tab on a shared shelf. */
 export function WishlistView({ items, covers, mode }: { items: SharedAlbum[]; covers: Record<string, CoverInfo>; mode: Mode }) {
+  const claims = mode.kind === "visitor" ? mode.claims : null;
   return (
+    <>
+    {claims && !claims.revealed && (
+      <div className="claims-reveal">
+        <button type="button" className="link-btn" onClick={claims.reveal}>Planning a present? Show what's taken</button>
+      </div>
+    )}
+    {claims?.error && <p className="quiet">{claims.error}</p>}
     <ul className="grid wish-grid" data-testid="wishlist-view">
       {items.map((a) => {
         const cover = covers[a.id];
@@ -42,9 +50,32 @@ export function WishlistView({ items, covers, mode }: { items: SharedAlbum[]; co
                 </div>
               )
             )}
+            {claims && <ClaimControls id={a.id} claims={claims} />}
           </li>
         );
       })}
     </ul>
+    </>
+  );
+}
+
+/** "I'll bring this" / "Someone's bringing this" / "You're bringing this · Undo" for one record. */
+function ClaimControls({ id, claims }: { id: string; claims: ClaimState }) {
+  const status = claims.status(id);
+  const note = claims.note(id);
+  return (
+    <div className="claim">
+      {status === "free" && (
+        <button type="button" className="pill-btn" onClick={() => void claims.claim(id)}>I'll bring this</button>
+      )}
+      {status === "taken" && !note && <span className="mono muted claim-taken">Someone's bringing this</span>}
+      {status === "mine" && (
+        <span className="claim-mine">
+          <span className="mono">You're bringing this</span>
+          <button type="button" className="ghost" onClick={() => void claims.undo(id)}>Undo</button>
+        </span>
+      )}
+      {note && <span className="claim-note">{note}</span>}
+    </div>
   );
 }
