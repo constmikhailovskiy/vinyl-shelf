@@ -6,6 +6,7 @@ import { useSharedCovers } from "../lib/useSharedCovers";
 import { useSharedShelf } from "../lib/useSharedShelf";
 import { Footer, Header } from "./Header";
 import { SharedBar } from "./SharedBar";
+import { OwnerNote } from "./SharePanel";
 import { ShelfView } from "./Shelf";
 import { Spinner } from "./Spinner";
 
@@ -50,6 +51,7 @@ export function SharedShelfPage() {
               myShelfHref={myShelfHref}
               onToggleLiked={() => void toggleLiked()}
             />
+            <OwnerNote id={id} />
             <ShelfView albums={shelf.albums} covers={covers} resolved={shelf.albums.length} readOnly paths={paths} title={shelf.name} />
           </>
         )}

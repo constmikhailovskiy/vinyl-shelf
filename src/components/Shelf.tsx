@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { albumKey } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
@@ -7,6 +7,7 @@ import { searchAlbums } from "../lib/api";
 import { useShelf } from "../lib/useShelf";
 import { AddSearch } from "./AddSearch";
 import { CrateView } from "./CrateView";
+import { SharePanel } from "./SharePanel";
 import { GridView } from "./GridView";
 import { Footer, Header } from "./Header";
 import { SortPills } from "./SortPills";
@@ -31,12 +32,14 @@ export interface ShelfViewProps {
   paths?: ShelfPaths;
   /** The shelf's heading; "Shelf" for your own. */
   title?: string;
+  /** Extra controls next to the heading, such as the Share button on your own shelf. */
+  actions?: ReactNode;
 }
 
 const folded = (q: string) => albumKey("", q).slice(1);
 
 export function ShelfView({
-  albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf",
+  albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf", actions,
 }: ShelfViewProps) {
   const [query, setQuery] = useState("");
   const isPhone = useIsPhone();
@@ -68,6 +71,7 @@ export function ShelfView({
           {resolved < albums.length && (
             <span className="mono muted">{`fetching covers ${resolved}/${albums.length}`}</span>
           )}
+          {actions}
         </div>
         <div className="toolbar-controls">
           <div className="segmented" role="group" aria-label="View">
@@ -129,6 +133,7 @@ export function ShelfPage() {
             searchAlbums={searchAlbums}
             onAdd={shelf.add}
             autoFocusSearch={adding}
+            actions={<SharePanel albums={shelf.albums} />}
           />
         )}
       </main>

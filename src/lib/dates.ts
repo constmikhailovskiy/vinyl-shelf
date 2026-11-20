@@ -2,7 +2,9 @@
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function parse(iso: string): Date {
-  return new Date(iso.length === 10 ? `${iso}T00:00:00Z` : `${iso}Z`);
+  // Discogs times have no zone (UTC is meant); server times already end in Z or an offset.
+  if (iso.length === 10) return new Date(`${iso}T00:00:00Z`);
+  return new Date(/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}Z`);
 }
 
 /** "2024-10-15T10:15:40" → "15 Oct 2024" (UTC). */
