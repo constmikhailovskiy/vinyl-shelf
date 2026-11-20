@@ -157,7 +157,7 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
           <section>
             <div className="section-head">
               <h2>Not on your shelf yet</h2>
-              <span className="muted">From related artists on Deezer (or Last.fm), ranked by Claude</span>
+              <span className="muted">From related artists on Deezer, ranked by Claude</span>
             </div>
             {shown.length > 0 ? (
               <div className="recs">{shown.map((r) => <RecCard key={`${r.artist}|${r.title}`} rec={r} />)}</div>

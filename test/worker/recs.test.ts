@@ -6,21 +6,6 @@ import type { Llm } from "../../worker/llm";
 import type { Rec } from "../../shared/types";
 import { fakeEnv, routeFetch } from "./fakes";
 
-const similar = readFileSync("test/fixtures/lastfm-similar-cocteau.json", "utf8");
-const top = JSON.parse(readFileSync("test/fixtures/lastfm-topalbums.json", "utf8")) as Record<string, unknown>;
-
-function lastfmFetch() {
-  const calls: string[] = [];
-  const fn = async (input: RequestInfo | URL) => {
-    const url = new URL(String(input));
-    calls.push(url.toString());
-    if (url.searchParams.get("method") === "artist.getsimilar") return new Response(similar);
-    const artist = url.searchParams.get("artist") ?? "";
-    return new Response(JSON.stringify(top[artist] ?? { topalbums: { album: [] } }));
-  };
-  return Object.assign(fn as typeof fetch, { calls });
-}
-
 const fakeLlm = (picks: { artist: string; title: string; why: string }[]): Llm & { calls: number } => {
   const llm = { calls: 0, async parse() { llm.calls++; return { data: { picks }, usd: 0.0005 } as never; } };
   return llm;
@@ -41,7 +26,7 @@ const url = "/api/recs?artist=Cocteau%20Twins&title=Heaven%20Or%20Las%20Vegas";
 
 describe("getCandidates from Deezer", () => {
   it("collects albums by Deezer's related artists: albums only, editions folded, no duplicates", async () => {
-    const c = await getCandidates("Cocteau Twins", "", routeFetch(deezerRoutes));
+    const c = await getCandidates("Cocteau Twins", routeFetch(deezerRoutes));
     const titles = c.map((x) => `${x.artist} — ${x.title}`);
     expect(titles).toContain("This Mortal Coil — Filigree & Shadow");
     expect(titles).toContain("Cranes — Future Songs");
@@ -56,47 +41,24 @@ describe("getCandidates from Deezer", () => {
       [/search\/artist/, json({ data: [{ id: 9, name: "Cocteau Twins Tribute" }, { id: 1041, name: "Cocteau Twins" }] })],
       ...deezerRoutes.slice(1),
     ]);
-    await getCandidates("Cocteau Twins", "", f);
+    await getCandidates("Cocteau Twins", f);
     expect(f.calls.some((u) => u.includes("/artist/1041/related"))).toBe(true);
     expect(f.calls.some((u) => u.includes("/artist/9/"))).toBe(false);
   });
 
-  it("does not call Last.fm when Deezer has candidates, even with a key", async () => {
-    const f = routeFetch(deezerRoutes);
-    await getCandidates("Cocteau Twins", "key", f);
-    expect(f.calls.some((u) => u.includes("audioscrobbler"))).toBe(false);
+  it("never calls Last.fm: no candidates when Deezer knows no such artist", async () => {
+    const calls: string[] = [];
+    const f = (async (input: RequestInfo | URL) => {
+      calls.push(String(input));
+      return new Response(JSON.stringify(String(input).includes("api.deezer.com") ? { data: [] } : { similarartists: { artist: [{ name: "Lush" }] } }));
+    }) as typeof fetch;
+    expect(await getCandidates("Nobody", f)).toEqual([]);
+    expect(calls.some((u) => u.includes("audioscrobbler"))).toBe(false);
   });
 
-  it("falls back to Last.fm when Deezer knows no such artist and a key is set", async () => {
-    const lf = lastfmFetch();
-    const f = (async (input: RequestInfo | URL) => String(input).includes("api.deezer.com")
-      ? new Response(JSON.stringify({ data: [] })) : lf(input)) as typeof fetch;
-    const c = await getCandidates("Cocteau Twins", "key", f);
-    expect(c.length).toBeGreaterThan(0);
-  });
-
-  it("falls back to Last.fm when Deezer is down and a key is set", async () => {
-    const lf = lastfmFetch();
-    const f = (async (input: RequestInfo | URL) => String(input).includes("api.deezer.com")
-      ? new Response(JSON.stringify({ error: { message: "Quota limit exceeded" } })) : lf(input)) as typeof fetch;
-    expect((await getCandidates("Cocteau Twins", "key", f)).length).toBeGreaterThan(0);
-  });
-
-  it("has no candidates, without calling Last.fm, when Deezer knows no such artist and there is no key", async () => {
-    const f = routeFetch([[/search\/artist/, json({ data: [] })]]);
-    expect(await getCandidates("Nobody", "", f)).toEqual([]);
-  });
-});
-
-describe("getCandidates", () => {
-  it("collects top albums of similar artists without duplicates or (null)", async () => {
-    const f = lastfmFetch();
-    const c = await getCandidates("Cocteau Twins", "key", f);
-    expect(c.map((x) => `${x.artist} – ${x.title}`)).toEqual([
-      "Lush – Spooky", "Lush – Split", "Pale Saints – The Comforts of Madness", "Pale Saints – In Ribbons", "His Name Is Alive – Livonia",
-    ]);
-    expect(c[0]).toMatchObject({ mbid: "mb-spooky", image: "https://lastfm.example/xl.jpg" });
-    expect(f.calls.length).toBeLessThanOrEqual(7);
+  it("throws when Deezer is down, so the page says it couldn't load", async () => {
+    const f = routeFetch([[/api\.deezer\.com/, json({ error: { message: "Quota limit exceeded" } })]]);
+    await expect(getCandidates("Cocteau Twins", f)).rejects.toThrow();
   });
 });
 
@@ -113,18 +75,18 @@ describe("keepCandidates", () => {
 
 describe("GET /api/recs", () => {
   it("returns at most 10 picks, all from the candidates", async () => {
-    const picks = Array.from({ length: 12 }, (_, i) => ({ artist: "Lush", title: i === 0 ? "Spooky" : `Fake ${i}`, why: "x" }));
-    picks.push({ artist: "Pale Saints", title: "In Ribbons", why: "y" });
+    const picks = Array.from({ length: 12 }, (_, i) => ({ artist: "Cranes", title: i === 0 ? "Future Songs" : `Fake ${i}`, why: "x" }));
+    picks.push({ artist: "This Mortal Coil", title: "Blood", why: "y" });
     const env = fakeEnv();
-    const res = await createApp({ fetch: lastfmFetch(), llm: () => fakeLlm(picks) }).request(url, {}, env);
+    const res = await createApp({ fetch: routeFetch(deezerRoutes), llm: () => fakeLlm(picks) }).request(url, {}, env);
     const body = (await res.json()) as { status: string; data: { recs: Rec[] } };
     expect(body.status).toBe("ok");
-    expect(body.data.recs.map((r) => r.title)).toEqual(["Spooky", "In Ribbons"]);
+    expect(body.data.recs.map((r) => r.title)).toEqual(["Future Songs", "Blood"]);
     expect(await env.KV.get("recs:cocteau twins|heaven or las vegas")).not.toBeNull();
   });
 
-  it("works without a Last.fm key, from Deezer alone", async () => {
-    const env = fakeEnv({ LASTFM_API_KEY: "" });
+  it("needs no key for candidates, from Deezer alone", async () => {
+    const env = fakeEnv();
     const picks = [{ artist: "Cranes", title: "Future Songs", why: "Same ethereal, dream-pop haze." }];
     const res = await createApp({ fetch: routeFetch(deezerRoutes), llm: () => fakeLlm(picks) }).request(url, {}, env);
     const body = (await res.json()) as { status: string; data: { recs: Rec[] } };
@@ -133,7 +95,7 @@ describe("GET /api/recs", () => {
   });
 
   it("books the recommendation call's real cost when it is above the reservation", async () => {
-    const env = fakeEnv({ LASTFM_API_KEY: "" });
+    const env = fakeEnv();
     const picks = [{ artist: "Cranes", title: "Future Songs", why: "Same haze." }];
     const llm = { async parse() { return { data: { picks }, usd: 0.0009 } as never; } };
     await createApp({ fetch: routeFetch(deezerRoutes), llm: () => llm }).request(url, {}, env);
@@ -142,7 +104,7 @@ describe("GET /api/recs", () => {
 
   it("lets about 2,000 typical calls through a $1 cap, not 500", async () => {
     // $0.0015 left: three typical $0.0004 calls book $0.0005 each and all run; a flat $0.002 allowed one.
-    const env = fakeEnv({ LASTFM_API_KEY: "" });
+    const env = fakeEnv();
     await env.KV.put(`spend:${new Date().toISOString().slice(0, 10)}`, "0.9985");
     const picks = [{ artist: "Cranes", title: "Future Songs", why: "Same haze." }];
     let calls = 0;
@@ -156,12 +118,12 @@ describe("GET /api/recs", () => {
     const env = fakeEnv();
     await env.KV.put(`spend:${new Date().toISOString().slice(0, 10)}`, "5");
     const llm = fakeLlm([]);
-    const res = await createApp({ fetch: lastfmFetch(), llm: () => llm }).request(url, {}, env);
+    const res = await createApp({ fetch: routeFetch(deezerRoutes), llm: () => llm }).request(url, {}, env);
     expect(await res.json()).toEqual({ status: "capped" });
     expect(llm.calls).toBe(0);
   });
 
-  it("reports an error and caches nothing when Last.fm is down", async () => {
+  it("reports an error and caches nothing when Deezer is down", async () => {
     const env = fakeEnv();
     const res = await createApp({ fetch: (async () => new Response("", { status: 500 })) as typeof fetch, llm: () => fakeLlm([]) })
       .request(url, {}, env);

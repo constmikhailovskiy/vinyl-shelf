@@ -30,7 +30,6 @@ export function fakeEnv(overrides: Partial<Env> = {}): Env & { KV: ReturnType<ty
     ASSETS: {} as Fetcher,
     ANTHROPIC_API_KEY: "test",
     DISCOGS_TOKEN: "test",
-    LASTFM_API_KEY: "test",
     ...overrides,
   } as Env & { KV: ReturnType<typeof fakeKv> };
 }

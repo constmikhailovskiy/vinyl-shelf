@@ -5,60 +5,9 @@ import type { FetchFn } from "./http";
 import type { Llm } from "./llm";
 import { relatedCandidates } from "./deezer";
 
-const LASTFM = "https://ws.audioscrobbler.com/2.0/";
-
-async function lastfm(params: Record<string, string>, key: string, fetchFn: FetchFn): Promise<unknown> {
-  const q = new URLSearchParams({ ...params, api_key: key, format: "json", autocorrect: "1" });
-  const res = await fetchFn(`${LASTFM}?${q}`);
-  if (!res.ok) throw new Error(`Last.fm ${res.status}`);
-  return res.json();
-}
-
-interface LfAlbum { name: string; mbid?: string; artist?: { name: string }; image?: { "#text": string; size: string }[] }
-
-/**
- * The only albums the model may recommend. Deezer's related artists first (no key needed); Last.fm's similar
- * artists when Deezer has nothing or fails and a Last.fm key is set.
- */
-export async function getCandidates(artist: string, lastfmKey: string | undefined, fetchFn: FetchFn): Promise<Candidate[]> {
-  let deezerError: unknown = null;
-  try {
-    const fromDeezer = await relatedCandidates(artist, fetchFn);
-    if (fromDeezer.length) return fromDeezer;
-  } catch (e) {
-    deezerError = e;
-  }
-  if (lastfmKey) return lastfmCandidates(artist, lastfmKey, fetchFn);
-  if (deezerError) throw deezerError;
-  return [];
-}
-
-/** Albums by the 6 most similar artists on Last.fm (top 5 each). */
-async function lastfmCandidates(artist: string, key: string, fetchFn: FetchFn): Promise<Candidate[]> {
-  const sim = (await lastfm({ method: "artist.getsimilar", artist, limit: "6" }, key, fetchFn)) as {
-    similarartists?: { artist?: { name: string }[] };
-  };
-  const names = (sim.similarartists?.artist ?? []).map((a) => a.name).slice(0, 6);
-  const lists = await Promise.all(
-    names.map(async (name) => {
-      const top = (await lastfm({ method: "artist.gettopalbums", artist: name, limit: "5" }, key, fetchFn)) as {
-        topalbums?: { album?: LfAlbum[] };
-      };
-      return top.topalbums?.album ?? [];
-    }),
-  );
-  const seen = new Set<string>();
-  const out: Candidate[] = [];
-  for (const a of lists.flat()) {
-    const by = a.artist?.name ?? "";
-    if (!a.name || a.name === "(null)" || !by) continue;
-    const k = albumKey(by, a.name);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    const image = a.image?.find((i) => i.size === "extralarge")?.["#text"];
-    out.push({ artist: by, title: a.name, ...(a.mbid ? { mbid: a.mbid } : {}), ...(image ? { image } : {}) });
-  }
-  return out;
+/** The only albums the model may recommend: albums by Deezer's related artists (no key needed). Throws when Deezer fails. */
+export function getCandidates(artist: string, fetchFn: FetchFn): Promise<Candidate[]> {
+  return relatedCandidates(artist, fetchFn);
 }
 
 /** Keeps only picks that match a candidate; the candidate's own spelling, mbid and image win. */

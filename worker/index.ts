@@ -179,7 +179,7 @@ export function createApp(deps: Deps = {}) {
     if (hit) return c.json(hit);
     if (await overLimit(c.env, c.req.header("cf-connecting-ip"))) return c.json({ status: "error" }, 429);
     try {
-      const candidates = await getCandidates(artist, c.env.LASTFM_API_KEY, fetchFn);
+      const candidates = await getCandidates(artist, fetchFn);
       if (!candidates.length) return c.json(await writeSection<{ recs: Rec[] }>(kv, key, { status: "empty" }));
       if (!(await reserve(kv, c.env))) return c.json({ status: "capped" } satisfies Section<{ recs: Rec[] }>);
       const { recs, usd } = await rankRecs({ artist, title }, candidates, llmFor(c.env));
