@@ -12,21 +12,21 @@ vi.mock("../../src/lib/api", () => ({
 
 import { AppRoutes } from "../../src/App";
 
-describe("the site is called Dewey Decks", () => {
+describe("the site is called Reshelved", () => {
   it("in the header wordmark", async () => {
     render(<MemoryRouter initialEntries={["/shelf"]}><AppRoutes /></MemoryRouter>);
     const banner = await screen.findByRole("banner");
-    expect(within(banner).getByRole("link", { name: "Dewey Decks" })).toHaveAttribute("href", "/");
+    expect(within(banner).getByRole("link", { name: "Reshelved" })).toHaveAttribute("href", "/");
   });
 
   it("in the browser tab and the Worker", () => {
-    expect(readFileSync("index.html", "utf8")).toContain("<title>Dewey Decks</title>");
-    expect(readFileSync("wrangler.jsonc", "utf8")).toMatch(/"name": "deweydecks"/);
+    expect(readFileSync("index.html", "utf8")).toContain("<title>Reshelved</title>");
+    expect(readFileSync("wrangler.jsonc", "utf8")).toMatch(/"name": "reshelved"/);
   });
 
-  it("nowhere as Vinyl Shelf in the app", () => {
-    for (const f of ["index.html", "src/components/Header.tsx", "src/components/PrivacyPage.tsx", "worker/http.ts"]) {
-      expect(readFileSync(f, "utf8")).not.toMatch(/Vinyl ?Shelf/i);
+  it("nowhere by an old name in the app", () => {
+    for (const f of ["index.html", "src/components/Header.tsx", "src/components/PrivacyPage.tsx", "worker/http.ts", "README.md"]) {
+      expect(readFileSync(f, "utf8")).not.toMatch(/Vinyl ?Shelf|Dewey ?Decks/i);
     }
   });
 });

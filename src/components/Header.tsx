@@ -13,7 +13,7 @@ export function Header() {
     <header className="header">
       <Link to="/" className="wordmark">
         <Mark size={22} />
-        Dewey Decks
+        Reshelved
       </Link>
       <nav className="nav" aria-label="Main">
         <NavLink to="/shelf" end aria-current={pathname.startsWith("/shelf") && !adding ? "page" : undefined}>
