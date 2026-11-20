@@ -88,6 +88,14 @@ describe("RecordView", () => {
     expect(screen.getByRole("heading", { name: "Not on your shelf yet" })).toBeInTheDocument();
   });
 
+  it("shows recommendations as plain cards, not links", async () => {
+    api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
+    renderRecord(heaven);
+    const title = await screen.findByText("Spooky");
+    expect(title.closest("a")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Spooky/ })).toBeNull();
+  });
+
   it("removes the record and returns to the shelf", async () => {
     const onRemove = renderRecord(heaven);
     await userEvent.click(screen.getByRole("button", { name: "Remove from shelf" }));

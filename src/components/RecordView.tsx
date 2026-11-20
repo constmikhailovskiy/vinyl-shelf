@@ -24,17 +24,15 @@ function RecCard({ rec }: { rec: Rec }) {
       .then((url) => { if (live) setImg(url ?? rec.image ?? null); });
     return () => { live = false; };
   }, [rec.artist, rec.title, rec.image]);
-  const href = rec.mbid
-    ? `https://musicbrainz.org/release/${rec.mbid}`
-    : `https://musicbrainz.org/search?type=release_group&query=${encodeURIComponent(`${rec.title} ${rec.artist}`)}`;
   const tone = colorFromString(rec.artist);
   return (
-    <a className="rec" href={href} target="_blank" rel="noreferrer">
+    // Not a link for now: no outside page to send people to yet.
+    <div className="rec">
       {img ? <img src={img} alt={`${rec.title} by ${rec.artist}`} loading="lazy" />
         : <div className="placeholder" aria-hidden="true" style={{ background: tone.color }} />}
       <span className="rec-name"><span className="cell-artist">{rec.artist}</span><i>{rec.title}</i></span>
       <span className="muted rec-why">{rec.why}</span>
-    </a>
+    </div>
   );
 }
 
