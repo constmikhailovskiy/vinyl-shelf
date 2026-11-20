@@ -23,15 +23,27 @@ async function search(q: string, fetchFn: FetchFn): Promise<DzAlbum[]> {
 
 const quoteless = (s: string) => s.replace(/"/g, " ");
 
-/** The 1000px Deezer cover for this album, or null when Deezer has no matching album. */
-export async function findDeezerCover(artist: string, title: string, fetchFn: FetchFn): Promise<string | null> {
+/** The matching Deezer album: a strict artist/album search, then a looser one. `withCover`: only albums with a cover. */
+async function findDeezerAlbum(artist: string, title: string, fetchFn: FetchFn, withCover: boolean): Promise<DzAlbum | null> {
   const want = albumKey(artist, stripEdition(title));
   const match = (list: DzAlbum[]) =>
-    list.find((a) => a.cover_xl && albumKey(a.artist?.name ?? "", stripEdition(a.title)) === want);
+    list.find((a) => (!withCover || a.cover_xl) && albumKey(a.artist?.name ?? "", stripEdition(a.title)) === want);
   const strict = match(await search(`artist:"${quoteless(artist)}" album:"${quoteless(title)}"`, fetchFn));
-  if (strict) return strict.cover_xl!;
-  const loose = match(await search(`${artist} ${title}`, fetchFn));
-  return loose?.cover_xl ?? null;
+  if (strict) return strict;
+  return match(await search(`${artist} ${title}`, fetchFn)) ?? null;
+}
+
+/** The 1000px Deezer cover for this album, or null when Deezer has no matching album. */
+export async function findDeezerCover(artist: string, title: string, fetchFn: FetchFn): Promise<string | null> {
+  return (await findDeezerAlbum(artist, title, fetchFn, true))?.cover_xl ?? null;
+}
+
+export const deezerAlbumUrl = (id: number | string) => `https://www.deezer.com/album/${id}`;
+
+/** The album's Deezer page, or null when Deezer has no matching album. */
+export async function findDeezerUrl(artist: string, title: string, fetchFn: FetchFn): Promise<string | null> {
+  const hit = await findDeezerAlbum(artist, title, fetchFn, false);
+  return hit ? deezerAlbumUrl(hit.id) : null;
 }
 
 const FORMAT: Record<string, string> = { album: "Album", ep: "EP", single: "Single", compile: "Compilation" };

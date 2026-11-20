@@ -7,8 +7,8 @@ import { getDetails } from "./discogs";
 import type { Env } from "./env";
 import { buildFacts } from "./facts";
 import type { FetchFn } from "./http";
-import { findDeezerCover, searchDeezer } from "./deezer";
-import { findArtwork } from "./itunes";
+import { findDeezerCover, searchDeezer, deezerAlbumUrl, findDeezerUrl } from "./deezer";
+import { findAppleMusicUrl, findArtwork } from "./itunes";
 import { anthropicLlm, type Llm } from "./llm";
 import { getCandidates, rankRecs } from "./recs";
 import { shareRoutes } from "./shareRoutes";
@@ -70,6 +70,34 @@ export function createApp(deps: Deps = {}) {
     if (usd <= RESERVE_USD) return;
     try { await addSpend(kv, usd - RESERVE_USD); } catch { /* KV write limit: the reservation is still counted */ }
   }
+
+  // Where to listen: the album's own Apple Music and Deezer pages. Stored only when both lookups answered and
+  // one found something, like covers: a miss or a failure is retried next time rather than costing a KV write.
+  app.get("/api/listen", async (c) => {
+    const artist = c.req.query("artist") ?? "";
+    const title = c.req.query("title") ?? "";
+    if (!artist || !title) return c.json({ apple: null, deezer: null }, 400);
+    const deezerId = c.req.query("deezerId") ?? "";
+    const key = `listen:${albumKey(artist, title)}`;
+    try {
+      const hit = await c.env.KV.get<{ apple: string | null; deezer: string | null }>(key, "json");
+      if (hit) return c.json(hit);
+    } catch { /* KV unavailable: look it up */ }
+    if (await overLimit(c.env, c.req.header("cf-connecting-ip"), c.env.COVER_LIMITER)) return c.json({ apple: null, deezer: null }, 429);
+    const [apple, deezer] = await Promise.allSettled([
+      findAppleMusicUrl(artist, title, fetchFn),
+      /^\d{1,15}$/.test(deezerId) ? Promise.resolve(deezerAlbumUrl(deezerId)) : findDeezerUrl(artist, title, fetchFn),
+    ]);
+    const links = {
+      apple: apple.status === "fulfilled" ? apple.value : null,
+      deezer: deezer.status === "fulfilled" ? deezer.value : null,
+    };
+    const answered = apple.status === "fulfilled" && deezer.status === "fulfilled";
+    if (answered && (links.apple || links.deezer)) {
+      try { await c.env.KV.put(key, JSON.stringify(links), { expirationTtl: 30 * DAY }); } catch { /* next time */ }
+    }
+    return c.json(links);
+  });
 
   // Cover for one album: Deezer, then iTunes. Only hits are stored, misses would spend KV writes.
   app.get("/api/cover", async (c) => {
