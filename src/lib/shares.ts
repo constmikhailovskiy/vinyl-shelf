@@ -1,0 +1,54 @@
+import type { Album, PublicShare, SharedAlbum } from "../../shared/types";
+
+export class ShareError extends Error {
+  constructor(public status: number) { super(`share request failed (${status})`); }
+}
+
+const JSON_HEADERS = { "content-type": "application/json" };
+const auth = (ownerKey: string) => ({ authorization: `Bearer ${ownerKey}` });
+
+/** Only the shelf fields travel; anything else on an album stays in this browser. */
+export function toSharedAlbum(a: Album): SharedAlbum {
+  const { id, artist, title, year, labels, catalogNos, format, discs, dateAdded, discogsReleaseId, mbReleaseGroupId, deezerAlbumId } = a;
+  return {
+    id, artist, title, year, labels, catalogNos, format, discs, dateAdded,
+    ...(discogsReleaseId !== undefined ? { discogsReleaseId } : {}),
+    ...(mbReleaseGroupId !== undefined ? { mbReleaseGroupId } : {}),
+    ...(deezerAlbumId !== undefined ? { deezerAlbumId } : {}),
+  };
+}
+
+async function call<T>(url: string, init: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) throw new ShareError(res.status);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+export const createShare = (name: string, albums: Album[]) =>
+  call<{ id: string; ownerKey: string }>("/api/shares", {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ name, albums: albums.map(toSharedAlbum) }),
+  });
+
+export const updateShare = (id: string, ownerKey: string, name: string, albums: Album[]) =>
+  call<{ updatedAt: string }>(`/api/shares/${id}`, {
+    method: "PUT", headers: { ...JSON_HEADERS, ...auth(ownerKey) }, body: JSON.stringify({ name, albums: albums.map(toSharedAlbum) }),
+  });
+
+export const deleteShare = (id: string, ownerKey: string) =>
+  call<void>(`/api/shares/${id}`, { method: "DELETE", headers: auth(ownerKey) });
+
+/** The shared shelf, or null when the link is unknown or expired. Throws ShareError on other failures. */
+export async function fetchShare(id: string): Promise<PublicShare | null> {
+  try {
+    return await call<PublicShare>(`/api/shares/${id}`, {});
+  } catch (e) {
+    if (e instanceof ShareError && e.status === 404) return null;
+    if (e instanceof ShareError) throw e;
+    throw new ShareError(0); // offline or the request never reached the server
+  }
+}
+
+export const shareUrl = (id: string) => `${location.origin}/s/${id}`;
+
+/** A share expires one year after its last create or update. */
+export const expiresOn = (updatedAt: string) => new Date(new Date(updatedAt).getTime() + 365 * 24 * 60 * 60 * 1000);

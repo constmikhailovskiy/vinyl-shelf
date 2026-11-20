@@ -37,7 +37,11 @@ export async function setCover(id: string, cover: CoverInfo): Promise<void> {
   await set(coverKey(id), cover);
 }
 
-/** The shelf as JSON, for a manual backup. */
+/** The shelf and this browser's share credentials as JSON, for a manual backup. */
 export async function exportShelf(): Promise<string> {
-  return JSON.stringify(await loadShelf(), null, 2);
+  return JSON.stringify({ shelf: await loadShelf(), myShare: (await get("myShare")) ?? null }, null, 2);
 }
+
+/** A cover stored under any key: shared shelves keep theirs under their own keys. */
+export const getCoverByKey = (key: string) => get<CoverInfo>(key);
+export const setCoverByKey = (key: string, cover: CoverInfo) => set(key, cover);
