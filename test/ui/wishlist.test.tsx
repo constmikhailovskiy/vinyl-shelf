@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { clear } from "idb-keyval";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Album } from "../../shared/types";
+
+vi.mock("../../src/lib/api", () => ({
+  fetchDetails: async () => ({ status: "empty" }), fetchFacts: async () => ({ status: "empty" }),
+  fetchRecs: async () => ({ status: "empty" }), fetchCover: async () => null, searchAlbums: async () => [],
+}));
+
+import { AppRoutes } from "../../src/App";
+import { addWish, loadWishlist } from "../../src/lib/wishlist";
+import { loadShelf, saveShelf } from "../../src/lib/store";
+
+const dz = (n: number, artist: string, title: string): Album => ({
+  id: `deezer:${n}`, artist, title, year: 1991, labels: [], catalogNos: [], format: "Album", discs: 1, dateAdded: null, deezerAlbumId: n,
+});
+const owned: Album = { ...dz(1, "Cocteau Twins", "Heaven Or Las Vegas"), id: "discogs:1" };
+const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+const fetchSpy = vi.fn(async () => new Response("{}"));
+
+beforeEach(async () => { await clear(); localStorage.clear(); vi.stubGlobal("fetch", fetchSpy); fetchSpy.mockClear(); });
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Wishlist page", () => {
+  it("lists wishes as cards with Got it and Remove", async () => {
+    await saveShelf([owned]);
+    await addWish(dz(2, "Lush", "Spooky"));
+    open("/wishlist");
+    const card = (await screen.findAllByText("Spooky"))[0]!.closest("li")!;
+    expect(within(card).getByText("Lush")).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Got it" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  });
+
+  it("Got it moves the record onto the shelf and off the page", async () => {
+    await saveShelf([owned]);
+    await addWish(dz(2, "Lush", "Spooky"));
+    open("/wishlist");
+    await userEvent.click(await screen.findByRole("button", { name: "Got it" }));
+    expect(await screen.findByText("On your shelf ✓")).toBeInTheDocument();
+    expect((await loadShelf()).map((a) => a.title)).toContain("Spooky");
+    expect(await loadWishlist()).toEqual([]);
+  });
+
+  it("Remove takes it off the list only", async () => {
+    await saveShelf([owned]);
+    await addWish(dz(2, "Lush", "Spooky"));
+    open("/wishlist");
+    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("Nothing on your wishlist yet. Add records from search or from a record's suggestions.")).toBeInTheDocument();
+    expect((await loadShelf()).map((a) => a.title)).toEqual(["Heaven Or Las Vegas"]);
+  });
+
+  it("shows the empty-state copy", async () => {
+    await saveShelf([owned]);
+    open("/wishlist");
+    expect(await screen.findByText("Nothing on your wishlist yet. Add records from search or from a record's suggestions.")).toBeInTheDocument();
+  });
+
+  it("never fetches claims on the owner's page", async () => {
+    await saveShelf([owned]);
+    await addWish(dz(2, "Lush", "Spooky"));
+    open("/wishlist");
+    await screen.findAllByText("Spooky");
+    await new Promise((r) => setTimeout(r, 30));
+    const urls = (fetchSpy.mock.calls as unknown as [unknown][]).map((c) => String(c[0]));
+    expect(urls.filter((u) => u.includes("/claims"))).toEqual([]);
+  });
+});
+
+describe("header", () => {
+  it("shows Wishlist, after Shelf, only when the shelf has a record", async () => {
+    open("/shelf");
+    await screen.findByRole("link", { name: "Shelf" });
+    expect(screen.queryByRole("link", { name: "Wishlist" })).toBeNull();
+  });
+
+  it("links Wishlist once the shelf has a record", async () => {
+    await saveShelf([owned]);
+    open("/shelf");
+    expect(await screen.findByRole("link", { name: "Wishlist" })).toHaveAttribute("href", "/wishlist");
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Shelf", "Wishlist", "Add"]);
+  });
+});

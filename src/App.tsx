@@ -6,6 +6,7 @@ import { SharedRecordPage } from "./components/SharedRecordPage";
 import { SharedShelfPage } from "./components/SharedShelfPage";
 import { LikedPage } from "./components/LikedPage";
 import { PrivacyPage } from "./components/PrivacyPage";
+import { WishlistPage } from "./components/WishlistPage";
 import "./theme.css";
 
 /** The route table, without a router: the app wraps it in BrowserRouter, tests in MemoryRouter. */
@@ -15,6 +16,7 @@ export function AppRoutes() {
       <Route path="/" element={<Landing />} />
       <Route path="/shelf" element={<ShelfPage />} />
       <Route path="/r/:id" element={<RecordPage />} />
+      <Route path="/wishlist" element={<WishlistPage />} />
       <Route path="/liked" element={<LikedPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/s/:id" element={<SharedShelfPage />} />
