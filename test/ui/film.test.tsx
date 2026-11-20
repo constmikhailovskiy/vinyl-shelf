@@ -41,3 +41,12 @@ describe("FilmBackdrop", () => {
     expect(getByText(LOOPS[0]!.credit)).toBeInTheDocument();
   });
 });
+
+describe("film credits", () => {
+  it("names author and licence for every CC BY loop and links each source", () => {
+    for (const l of LOOPS) {
+      expect(l.href).toMatch(/^https:\/\//);
+      if (/CC BY/.test(l.credit)) expect(l.credit.split(" · ").length).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

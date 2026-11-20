@@ -137,8 +137,9 @@ the accent. The mark appears only here and at the end of the landing headline (l
 CSV** (accent round arrow; file picker + drop zone) and **Start from scratch** (opens search); a 3-step strip
 (Export from Discogs · Drop the file here · Pull a record).
 Behind it, a dimmed home movie from a past that didn't quite happen (owner's direction, 2026-11-19): one of
-five loops picked at random per visit, cut from Prelinger Archives films with a Public Domain dedication
-(credits in `public/film/CREDITS.md`). Each loop is slowed to 65%, played forward then backwards, some shots
+seven loops picked at random per visit (since 2026-11-20: starling murmurations, a shorebird flock, water
+lilies, a spinning record and two 1940s Soundies), each Public Domain or CC BY with author and licence in the
+on-page credit (sources in `public/film/CREDITS.md`). Each loop is slowed to 65%, played forward then backwards, some shots
 mirrored into symmetry, graded off-colour; in the browser: gate weave, flicker, grain, dust, a scratch, a
 vignette and the readability veil. A credit line names the film. Still frame under `prefers-reduced-motion`.
 

@@ -30,9 +30,11 @@ make() {
   echo "$name: $(du -h "$OUT/$name.webm" | cut -f1) webm, $(du -h "$OUT/$name.mp4" | cut -f1) mp4"
 }
 
-# name           file                     start dur  pre-filter                      mirror
-make carnival    NewOrlea1941.mp4         386   9    ""                              yes
-make luna-park   ConeyIsl1940.mp4         514   9    ""                              no
-make interior    American1958_edit.mp4    279   8    "crop=310:130:6:52"             yes
-make faces       TexasFar1952.mp4         66    9    ""                              no
-make market-st   TripDown1905.mp4         170   9    ""                              yes
+# name            file                     start dur  pre-filter   mirror
+make murmuration   rome.ogv                 9     9    "hflip"      yes
+make shorebirds    flockswarming.mp4        46    9    ""           no
+make water-lily    lily-timelapse.ogv       0     12   ""           no
+make lily-pond     lilies-singapore.webm    0     10   ""           no
+make record        record.webm              2     9    ""           no
+make lamp-of-memory lamp-of-memory.mp4      86    9    ""           yes
+make stardust      stardust.mp4             114   9    ""           yes

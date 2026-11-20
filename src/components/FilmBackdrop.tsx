@@ -10,7 +10,8 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * A dimmed home movie from a past that didn't quite happen: one random loop per visit,
+ * Dimmed film from a past that didn't quite happen (murmurations, water lilies, records, 1940s Soundies):
+ * one random loop per visit,
  * under grain, gate weave, flicker, dust and a scratch. A still frame under reduced motion.
  */
 export function FilmBackdrop({ random = Math.random }: { random?: () => number }) {
@@ -41,7 +42,7 @@ export function FilmBackdrop({ random = Math.random }: { random?: () => number }
         <div className="film-vignette" />
         <div className="film-veil" />
       </div>
-      <p className="film-credit">{loop.credit}</p>
+      <a className="film-credit" href={loop.href} target="_blank" rel="noreferrer">{loop.credit}</a>
     </>
   );
 }

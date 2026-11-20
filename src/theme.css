@@ -98,8 +98,9 @@ button { font: inherit; color: inherit; }
 /* Readability first: light at the top, almost solid behind the headline and the rows. */
 .film-veil { position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(28,27,25,.42) 0%, rgba(28,27,25,.55) 38%, rgba(28,27,25,.86) 66%, rgba(28,27,25,.97) 100%); }
-.film-credit { position: absolute; top: 64px; right: var(--gutter); margin: 0; font-family: var(--mono); font-size: 11px;
-  letter-spacing: .04em; color: var(--muted); opacity: .7; }
+.film-credit { position: absolute; top: 64px; right: var(--gutter); max-width: calc(100% - 2 * var(--gutter)); margin: 0;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .04em; color: var(--muted); opacity: .7; text-decoration: none; text-align: right; }
+.film-credit:hover { opacity: 1; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   .film-picture, .film-flicker, .film-dust, .film-scratch, .film-grain { animation: none; }
 }
