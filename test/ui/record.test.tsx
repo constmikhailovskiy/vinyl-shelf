@@ -11,11 +11,12 @@ const api = vi.hoisted(() => ({
   facts: { status: "empty" } as Section<FactsData>,
   recs: { status: "empty" } as Section<{ recs: Rec[] }>,
   detailsCalls: 0,
+  hold: null as Promise<void> | null,
 }));
 vi.mock("../../src/lib/api", () => ({
   fetchDetails: async () => { api.detailsCalls++; return api.details; },
-  fetchFacts: async () => api.facts,
-  fetchRecs: async () => api.recs,
+  fetchFacts: async () => { if (api.hold) await api.hold; return api.facts; },
+  fetchRecs: async () => { if (api.hold) await api.hold; return api.recs; },
   fetchCover: async () => null,
 }));
 
@@ -44,6 +45,7 @@ beforeEach(() => {
   api.facts = { status: "empty" };
   api.recs = { status: "empty" };
   api.detailsCalls = 0;
+  api.hold = null;
 });
 
 describe("RecordView", () => {
@@ -86,6 +88,20 @@ describe("RecordView", () => {
     expect(screen.getByText("Livonia")).toBeInTheDocument();
     expect(screen.queryByText("The Comforts of Madness")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Not on your shelf yet" })).toBeInTheDocument();
+  });
+
+  it("spins a scratched vinyl while fun facts and recommendations load, then shows them", async () => {
+    let release!: () => void;
+    api.hold = new Promise((r) => { release = r; });
+    api.facts = { status: "ok", data: { facts: [{ text: "One.", quote: "q" }], source: { title: "T", url: "https://x" } } };
+    api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
+    renderRecord(heaven);
+    const loaders = screen.getAllByRole("status");
+    expect(loaders.map((l) => l.textContent)).toEqual(["Finding fun facts…", "Digging for records you don't own yet…"]);
+    expect(loaders[0]!.querySelector(".spin-disc")).not.toBeNull();
+    release();
+    expect(await screen.findByText("One.")).toBeInTheDocument();
+    expect(screen.queryAllByRole("status")).toHaveLength(0);
   });
 
   it("shows recommendations as plain cards, not links", async () => {

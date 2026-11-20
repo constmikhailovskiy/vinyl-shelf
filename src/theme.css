@@ -302,3 +302,14 @@ button { font: inherit; color: inherit; }
 @media (max-width: 640px) {
   .record-side .record-title { padding: 4px 0 6px; border-bottom: 0; }
 }
+
+/* Loader: the scratched record spinning at 33⅓ rpm (1.8 s a turn), a little warped. */
+.loading { padding: 28px var(--gutter); border-bottom: 1px solid var(--rule); }
+.spinner { display: flex; align-items: center; gap: 16px; color: var(--muted); }
+.spin-disc { display: inline-flex; animation: warp 1.8s ease-in-out infinite; }
+.spin-disc svg { animation: spin33 1.8s linear infinite; }
+.spinner-label { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; }
+@keyframes spin33 { to { transform: rotate(360deg); } }
+/* A warped record rises and falls once per turn. */
+@keyframes warp { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-1.5px); } 75% { transform: translateY(1px); } }
+@media (prefers-reduced-motion: reduce) { .spin-disc, .spin-disc svg { animation: none; } }

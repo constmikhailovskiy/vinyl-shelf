@@ -8,6 +8,7 @@ import { visibleRecs } from "../lib/recsFilter";
 import { readPhoneView } from "../lib/prefs";
 import { useIsPhone } from "../lib/useIsPhone";
 import { Sleeve } from "./Sleeve";
+import { Spinner } from "./Spinner";
 
 
 const QUIET: Record<"capped" | "error", string> = {
@@ -115,6 +116,7 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
       <main className="record-main">
         {!isPhone && title}
 
+        {facts === null && <section className="loading"><Spinner label="Finding fun facts…" /></section>}
         {facts && facts.status !== "empty" && (
           <section>
             <div className="section-head">
@@ -129,6 +131,7 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
           </section>
         )}
 
+        {recs === null && <section className="loading"><Spinner label="Digging for records you don't own yet…" /></section>}
         {recs && (recs.status === "capped" || recs.status === "error" || shown.length > 0) && (
           <section>
             <div className="section-head">
