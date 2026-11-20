@@ -34,6 +34,12 @@ export function PrivacyPage() {
           browser keeps a secret key; we store only a scrambled form of it (a hash).
         </p>
         <p>
+          A shared shelf includes your wishlist. When a friend taps <strong>I'll bring this</strong> on it, we store only
+          that the record is claimed, with a scrambled key (a hash) that lets the same browser undo it. No name, no
+          account. A claim disappears after 60 days, when the record leaves the wishlist, or when you stop sharing. The
+          site never shows you claims unless you ask to see what's taken.
+        </p>
+        <p>
           Covers, fun facts and recommendations are cached on our server per album, for everyone. That cache holds
           nothing about you.
         </p>

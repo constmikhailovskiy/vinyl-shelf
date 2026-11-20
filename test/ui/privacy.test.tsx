@@ -34,5 +34,7 @@ describe("privacy page", () => {
     expect(text).toContain("fonts are served by this site");
     expect(text).toContain("Cloudflare");
     expect(text).toContain("Anthropic");
+    expect(text).toContain("I'll bring this");
+    expect(text).toContain("60 days");
   });
 });
