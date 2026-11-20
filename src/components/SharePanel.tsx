@@ -72,14 +72,18 @@ export function SharePanel({ albums }: { albums: Album[] }) {
 
   return (
     <div className="share">
-      <button type="button" className={mine ? "share-btn on" : "share-btn"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {mine
-          ? <span className="share-dot" aria-hidden="true" />
-          : <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>}
-        {mine ? "Shared" : "Share"}
+      {/* Always the same quiet icon: whether the shelf is shared is said inside the panel, not on the button. */}
+      <button type="button" className="share-btn" aria-label="Share your shelf" title="Share your shelf" aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"
+          strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 15V3M7 8l5-5 5 5" />
+          <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+        </svg>
       </button>
       {open && (
         <div className="share-panel" role="region" aria-label="Share your shelf">
+          <p className="share-status">{mine ? "Your shelf is shared. Anyone with the link can see it." : "Share your shelf with a link."}</p>
           <label className="share-field">
             <span className="mono muted">Name</span>
             <input type="text" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />

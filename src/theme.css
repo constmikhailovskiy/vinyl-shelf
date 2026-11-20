@@ -370,15 +370,13 @@ button { font: inherit; color: inherit; }
 .listen-link:hover { border-color: var(--accent); opacity: 1; }
 @media (max-width: 640px) { .listen-link { min-height: 44px; } }
 
-/* Share: a quiet mono link beside the record count, not a button that outweighs the heading. */
-.toolbar-title .share { align-self: center; }
-.share-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 2px; border: 0; background: transparent;
-  color: var(--muted); font-family: var(--mono); font-size: 12px; cursor: pointer; text-decoration: underline;
-  text-decoration-color: var(--rule); text-underline-offset: 4px; }
-.share-btn:hover, .share-btn[aria-expanded="true"] { color: var(--fg); text-decoration-color: var(--accent); }
-.share-btn.on { color: var(--fg); }
-.share-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-@media (max-width: 640px) { .share-btn { min-height: 44px; } }
+/* Share: a round outline icon button beside the search, the same height and line as the pills and the field. */
+.share-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none;
+  border: 1px solid var(--rule); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.share-btn:hover, .share-btn[aria-expanded="true"] { color: var(--fg); border-color: var(--accent); }
+.share-status { margin: 0; font-size: 14px; }
+.share-panel { left: auto; right: 0; }
+@media (max-width: 640px) { .share-btn { width: 44px; height: 44px; } }
 
 /* Privacy: a readable column of prose. */
 .prose { max-width: 720px; padding: 32px var(--gutter) 48px; font-size: 16px; line-height: 1.6; }
@@ -412,3 +410,23 @@ button.row.secondary { color: var(--muted); }
 .row-confirm p { margin: 0; font-size: 16px; }
 .row-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) { button.row { font-size: 24px; } }
+
+/* Search: a quiet pill until you click it; then it opens across the toolbar, larger, with the accent line,
+   while the view switch and sort pills step aside. Leaving it empty (or Escape) closes it again. */
+.toolbar-controls { flex: 1 1 auto; justify-content: flex-end; }
+.find-row { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; transition: flex-grow .35s cubic-bezier(.2,.7,.2,1); }
+.find { transition: border-color .2s ease, min-height .3s ease, padding .3s ease; }
+.find input { transition: width .35s cubic-bezier(.2,.7,.2,1), font-size .3s ease; }
+.toolbar .segmented, .toolbar .pills { transition: opacity .2s ease; }
+.toolbar[data-searching] .segmented, .toolbar[data-searching] .pills { display: none; }
+.toolbar[data-searching] .find-row { flex: 1 1 auto; }
+.toolbar[data-searching] .find { flex: 1; min-height: 52px; padding: 0 20px; border-color: var(--accent); }
+.toolbar[data-searching] .find svg { color: var(--accent); }
+.toolbar[data-searching] .find input { width: 100%; font-size: 20px; }
+@media (max-width: 640px) {
+  .find-row { width: 100%; }
+  .find { flex: 1; }
+  .toolbar[data-searching] .find { min-height: 48px; }
+  .toolbar[data-searching] .find input { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .find-row, .find, .find input { transition: none; } }

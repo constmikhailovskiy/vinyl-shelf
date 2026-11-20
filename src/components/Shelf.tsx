@@ -42,6 +42,9 @@ export function ShelfView({
   albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf", actions,
 }: ShelfViewProps) {
   const [query, setQuery] = useState("");
+  // The search opens across the toolbar while it has focus or holds a query; the view switch and pills step aside.
+  const [searchFocused, setSearchFocused] = useState(autoFocusSearch);
+  const searching = searchFocused || query !== "";
   const isPhone = useIsPhone();
   // A phone and a desktop each remember their own view, so one never changes the other.
   const [deskView, setDeskView] = useState<DeskView>(() => readPref("vs:view", ["spines", "grid"] as const, "spines"));
@@ -64,14 +67,13 @@ export function ShelfView({
 
   return (
     <>
-      <div className="toolbar">
+      <div className="toolbar" data-searching={searching ? "true" : undefined}>
         <div className="toolbar-title">
           <h1>{title}</h1>
           <span className="mono muted">{albums.length} records</span>
           {resolved < albums.length && (
             <span className="mono muted">{`fetching covers ${resolved}/${albums.length}`}</span>
           )}
-          {actions}
         </div>
         <div className="toolbar-controls">
           <div className="segmented" role="group" aria-label="View">
@@ -80,19 +82,27 @@ export function ShelfView({
             {isPhone && <button type="button" aria-pressed={view === "crate"} onClick={() => pick("crate")}>Crate</button>}
           </div>
           <SortPills value={sort} onChange={sortBy} />
-          <label className="find">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
-            </svg>
-            <input
-              type="search"
-              aria-label={readOnly ? "Find a record" : "Find or add a record"}
-              placeholder={readOnly ? "Find a record" : "Find or add a record"}
-              value={query}
-              autoFocus={autoFocusSearch}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
+          <div className="find-row">
+            <label className="find">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
+              </svg>
+              <input
+                type="search"
+                aria-label={readOnly ? "Find a record" : "Find or add a record"}
+                placeholder={readOnly ? "Find a record" : "Find or add a record"}
+                value={query}
+                autoFocus={autoFocusSearch}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") { setQuery(""); e.currentTarget.blur(); }
+                }}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            {actions}
+          </div>
         </div>
       </div>
       {!readOnly && searchAlbums && onAdd && <AddSearch query={query} owned={albums} searchAlbums={searchAlbums} onAdd={onAdd} />}

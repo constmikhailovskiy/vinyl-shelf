@@ -41,11 +41,20 @@ beforeEach(async () => {
 });
 
 describe("SharePanel", () => {
+  it("is the same icon button whether or not the shelf is shared", async () => {
+    await saveMyShare(mine);
+    panel();
+    const button = await screen.findByRole("button", { name: "Share your shelf" });
+    expect(button.textContent).toBe("");
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByText("Shared")).toBeNull();
+  });
+
   it("creates a link once, stores myShare and shows the link", async () => {
     let finish!: (v: { id: string; ownerKey: string }) => void;
     sh.create.mockImplementation(() => new Promise((r) => { finish = r; }));
     panel();
-    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share your shelf" }));
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("My shelf");
     const create = screen.getByRole("button", { name: "Create link" });
     fireEvent.click(create);
@@ -56,12 +65,13 @@ describe("SharePanel", () => {
     expect(sh.create).toHaveBeenCalledTimes(1);
     expect(sh.create).toHaveBeenCalledWith("My shelf", [album]);
     expect(await loadMyShare()).toMatchObject({ id: ID, ownerKey: "key", name: "My shelf" });
-    expect(screen.getByRole("button", { name: "Shared" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share your shelf" })).toBeInTheDocument();
+    expect(screen.getByText("Your shelf is shared. Anyone with the link can see it.")).toBeInTheDocument();
   });
 
   it("disables Create when the name is blank", async () => {
     panel();
-    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share your shelf" }));
     await userEvent.clear(screen.getByRole("textbox", { name: "Name" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "   ");
     expect(screen.getByRole("button", { name: "Create link" })).toBeDisabled();
@@ -71,7 +81,7 @@ describe("SharePanel", () => {
     await saveMyShare(mine);
     sh.update.mockResolvedValue({ updatedAt: "2026-11-20T00:00:00Z" });
     panel();
-    await userEvent.click(await screen.findByRole("button", { name: "Shared" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share your shelf" }));
     expect(screen.getByText(/Expires 1 Nov 2027/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Update shared shelf" }));
     expect(sh.update).toHaveBeenCalledWith(ID, "key", "Konstie", [album]);
@@ -83,7 +93,7 @@ describe("SharePanel", () => {
     await saveMyShare(mine);
     sh.remove.mockResolvedValue(undefined);
     panel();
-    await userEvent.click(await screen.findByRole("button", { name: "Shared" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share your shelf" }));
     await userEvent.click(screen.getByRole("button", { name: "Stop sharing" }));
     expect(sh.remove).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Yes, stop sharing" }));
@@ -95,7 +105,7 @@ describe("SharePanel", () => {
   it("says the shelf was refused, not that the network failed, on 400 or 413", async () => {
     sh.create.mockRejectedValue(new ShareError(413));
     panel();
-    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share your shelf" }));
     await userEvent.click(screen.getByRole("button", { name: "Create link" }));
     expect(await screen.findByText("The server refused this shelf (too large or malformed).")).toBeInTheDocument();
   });
@@ -104,7 +114,7 @@ describe("SharePanel", () => {
     await saveMyShare(mine);
     sh.update.mockRejectedValue(new ShareError(status));
     panel();
-    await userEvent.click(await screen.findByRole("button", { name: "Shared" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share your shelf" }));
     await userEvent.click(screen.getByRole("button", { name: "Update shared shelf" }));
     expect(await screen.findByRole("button", { name: "Create link" })).toBeInTheDocument();
     expect(await loadMyShare()).toBeNull();
@@ -158,6 +168,6 @@ describe("owner's own link", () => {
   it("puts the Share button on your own shelf", async () => {
     await saveShelf([album]);
     render(<MemoryRouter initialEntries={["/shelf"]}><AppRoutes /></MemoryRouter>);
-    expect(await screen.findByRole("button", { name: "Share" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Share your shelf" })).toBeInTheDocument();
   });
 });
