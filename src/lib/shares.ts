@@ -7,11 +7,23 @@ export class ShareError extends Error {
 const JSON_HEADERS = { "content-type": "application/json" };
 const auth = (ownerKey: string) => ({ authorization: `Bearer ${ownerKey}` });
 
-/** Only the shelf fields travel; anything else on an album stays in this browser. */
+const cut = (s: string, n: number) => s.slice(0, n);
+const cutList = (xs: string[]) => xs.slice(0, 10).map((x) => cut(x, 100));
+
+/**
+ * Only the shelf fields travel; anything else on an album stays in this browser. Free text from Discogs is trimmed
+ * to the server's limits, so one odd box set can't make the whole shelf unshareable.
+ */
 export function toSharedAlbum(a: Album): SharedAlbum {
-  const { id, artist, title, year, labels, catalogNos, format, discs, dateAdded, discogsReleaseId, mbReleaseGroupId, deezerAlbumId } = a;
+  const { id, year, dateAdded, discogsReleaseId, mbReleaseGroupId, deezerAlbumId } = a;
   return {
-    id, artist, title, year, labels, catalogNos, format, discs, dateAdded,
+    id, year, dateAdded,
+    artist: cut(a.artist, 300),
+    title: cut(a.title, 300),
+    labels: cutList(a.labels),
+    catalogNos: cutList(a.catalogNos),
+    format: cut(a.format, 100),
+    discs: Math.min(Math.max(a.discs, 1), 200),
     ...(discogsReleaseId !== undefined ? { discogsReleaseId } : {}),
     ...(mbReleaseGroupId !== undefined ? { mbReleaseGroupId } : {}),
     ...(deezerAlbumId !== undefined ? { deezerAlbumId } : {}),

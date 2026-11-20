@@ -79,11 +79,53 @@ describe("share API", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("answers 400 to bad JSON, a blank name or a body over 1 MB", async () => {
+  it("answers 400 to bad JSON or a blank name", async () => {
     const s = setup();
     expect((await s.post("{not json")).status).toBe(400);
     expect((await s.post({ name: "   ", albums: [] })).status).toBe(400);
-    expect((await s.post({ name: "x", albums: [], pad: "p".repeat(1_000_001) })).status).toBe(400);
+  });
+
+  it("answers 413 to a body over 1 MB, counted in bytes", async () => {
+    const s = setup();
+    expect((await s.post({ name: "x", albums: [], pad: "p".repeat(1_000_001) })).status).toBe(413);
+    // 400,000 three-byte characters: under a million characters, over a million bytes.
+    expect((await s.post({ name: "x", albums: [], pad: "€".repeat(400_000) })).status).toBe(413);
+  });
+
+  it("answers 413 from Content-Length alone, before reading the body", async () => {
+    const env = fakeEnv();
+    const res = await createApp().request("/api/shares", {
+      method: "POST", headers: { "content-type": "application/json", "content-length": "5000000" }, body: JSON.stringify(valid),
+    }, env);
+    expect(res.status).toBe(413);
+  });
+
+  it("refuses writes that are not JSON, so other sites can't post without a preflight", async () => {
+    const env = fakeEnv();
+    const res = await createApp().request("/api/shares", {
+      method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(valid),
+    }, env);
+    expect(res.status).toBe(415);
+    expect(env.KV.data.size).toBe(0);
+  });
+
+  it("accepts a box set of 36 discs", async () => {
+    const s = setup();
+    expect((await s.post({ name: "x", albums: [{ ...album, discs: 36, format: "36xCD, Box Set" }] })).status).toBe(201);
+  });
+
+  it("still answers 201 with the key when only the daily counter write fails", async () => {
+    const s = setup();
+    const put = s.env.KV.put.bind(s.env.KV);
+    s.env.KV.put = async (k: string, v: string, o?: { expirationTtl?: number }) => {
+      if (k.startsWith("share-writes:")) throw new Error("KV: too many writes to one key");
+      return put(k, v, o);
+    };
+    const res = await s.post(valid);
+    expect(res.status).toBe(201);
+    const { id, ownerKey } = (await res.json()) as { id: string; ownerKey: string };
+    expect(ownerKey).toBeTruthy();
+    expect((await s.put(id, ownerKey, valid)).status).toBe(200);
   });
 
   it("accepts an empty shelf", async () => {

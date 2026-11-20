@@ -44,7 +44,7 @@ describe("share model", () => {
     ["a 301-character title", { name: "x", albums: [{ ...album, title: "t".repeat(301) }] }],
     ["11 labels", { name: "x", albums: [{ ...album, labels: Array(11).fill("4AD") }] }],
     ["a 101-character label", { name: "x", albums: [{ ...album, labels: ["l".repeat(101)] }] }],
-    ["21 discs", { name: "x", albums: [{ ...album, discs: 21 }] }],
+    ["201 discs", { name: "x", albums: [{ ...album, discs: 201 }] }],
     ["not an object", "nope"],
   ])("rejects %s", (_, body) => expect(parseShareInput(body)).toBeNull());
 

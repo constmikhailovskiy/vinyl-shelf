@@ -61,6 +61,21 @@ describe("share client", () => {
     expect(toSharedAlbum(extra)).toEqual(album);
   });
 
+  it("trims free-text Discogs fields to the server's limits, so one odd record can't block sharing", () => {
+    const odd = {
+      ...album, artist: "a".repeat(400), title: "t".repeat(400), format: "f".repeat(150), discs: 500,
+      labels: Array.from({ length: 12 }, () => "l".repeat(120)), catalogNos: Array.from({ length: 12 }, () => "c".repeat(120)),
+    };
+    const out = toSharedAlbum(odd);
+    expect(out.artist).toHaveLength(300);
+    expect(out.title).toHaveLength(300);
+    expect(out.format).toHaveLength(100);
+    expect(out.discs).toBe(200);
+    expect(out.labels).toHaveLength(10);
+    expect(out.labels[0]).toHaveLength(100);
+    expect(out.catalogNos).toHaveLength(10);
+  });
+
   it("expires a year after the last update", () =>
     expect(expiresOn("2026-11-20T10:00:00Z").toISOString()).toBe("2027-11-20T10:00:00.000Z"));
 });

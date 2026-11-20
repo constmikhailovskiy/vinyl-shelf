@@ -7,6 +7,9 @@ import { loadShelf } from "../lib/store";
 
 function problem(e: unknown): string {
   if (e instanceof ShareError && e.status === 429) return "Too many shares right now. Try again later.";
+  if (e instanceof ShareError && (e.status === 400 || e.status === 413 || e.status === 415)) {
+    return "The server refused this shelf (too large or malformed).";
+  }
   return "Couldn't reach the server. Try again.";
 }
 const lost = (e: unknown) => e instanceof ShareError && (e.status === 404 || e.status === 403);
@@ -111,37 +114,40 @@ export function SharePanel({ albums }: { albums: Album[] }) {
 /** On your own link: a reminder that this is yours, and the one control you need there. */
 export function OwnerNote({ id }: { id: string }) {
   const [mine, setMine] = useState<MyShare | null>(null);
-  const [albums, setAlbums] = useState<Album[]>([]);
-  useEffect(() => {
-    loadMyShare().then((m) => setMine(m?.id === id ? m : null)).catch(() => {});
-    loadShelf().then(setAlbums).catch(() => {});
-  }, [id]);
-  if (!mine) return null;
-  return (
-    <div className="owner-note">
-      <span>This is your shared shelf</span>
-      <SharePanelInline mine={mine} albums={albums} onDone={setMine} />
-    </div>
-  );
-}
-
-function SharePanelInline({ mine, albums, onDone }: { mine: MyShare; albums: Album[]; onDone(m: MyShare): void }) {
+  // null until your shelf has loaded: Update stays disabled, so it can never upload an empty or unread shelf.
+  const [albums, setAlbums] = useState<Album[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    loadMyShare().then((m) => setMine(m?.id === id ? m : null)).catch(() => {});
+    loadShelf().then(setAlbums).catch(() => setAlbums(null));
+  }, [id]);
+
   async function update() {
+    if (!mine || !albums?.length) return;
     setBusy(true);
     try {
       const { updatedAt } = await updateShare(mine.id, mine.ownerKey, mine.name, albums);
       const m = { ...mine, updatedAt };
       await saveMyShare(m);
-      onDone(m);
+      setMine(m);
       setNote("Updated. Reload to see it.");
-    } catch (e) { setNote(problem(e)); } finally { setBusy(false); }
+    } catch (e) {
+      if (lost(e)) { await clearMyShare(); setMine(null); setNote("That link is gone. Share again from your shelf."); }
+      else setNote(problem(e));
+    } finally { setBusy(false); }
   }
+
+  if (!mine && !note) return null;
   return (
-    <>
-      <button type="button" className="pill-btn on" disabled={busy} onClick={() => void update()}>Update shared shelf</button>
+    <div className="owner-note">
+      {mine && <span>This is your shared shelf</span>}
+      {mine && (
+        <button type="button" className="pill-btn on" disabled={busy || !albums?.length} onClick={() => void update()}>
+          Update shared shelf
+        </button>
+      )}
       {note && <span className="share-note" role="status">{note}</span>}
-    </>
+    </div>
   );
 }

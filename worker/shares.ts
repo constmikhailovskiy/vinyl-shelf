@@ -44,7 +44,7 @@ const AlbumSchema = z.object({
   labels: z.array(short(100)).max(10),
   catalogNos: z.array(short(100)).max(10),
   format: short(100),
-  discs: z.number().int().min(1).max(20),
+  discs: z.number().int().min(1).max(200), // box sets: "36xCD, Box Set"
   dateAdded: short(40).nullable(),
   discogsReleaseId: z.number().int().optional(),
   mbReleaseGroupId: short(64).optional(),

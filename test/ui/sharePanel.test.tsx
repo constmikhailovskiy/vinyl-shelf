@@ -92,6 +92,14 @@ describe("SharePanel", () => {
     expect(await screen.findByRole("button", { name: "Create link" })).toBeInTheDocument();
   });
 
+  it("says the shelf was refused, not that the network failed, on 400 or 413", async () => {
+    sh.create.mockRejectedValue(new ShareError(413));
+    panel();
+    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create link" }));
+    expect(await screen.findByText("The server refused this shelf (too large or malformed).")).toBeInTheDocument();
+  });
+
   it.each([404, 403])("clears myShare and offers Create link again when update answers %i", async (status) => {
     await saveMyShare(mine);
     sh.update.mockRejectedValue(new ShareError(status));
@@ -111,6 +119,40 @@ describe("owner's own link", () => {
     render(<MemoryRouter initialEntries={[`/s/${ID}`]}><AppRoutes /></MemoryRouter>);
     expect(await screen.findByText("This is your shared shelf")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Update shared shelf" })).toBeInTheDocument();
+  });
+
+  it.each([404, 403])("owner note: clears myShare when Update answers %i", async (status) => {
+    await saveMyShare(mine);
+    await saveShelf([album]);
+    sh.fetch.mockResolvedValue({ name: "Konstie", albums: [album], createdAt: mine.createdAt, updatedAt: mine.updatedAt });
+    sh.update.mockRejectedValue(new ShareError(status));
+    render(<MemoryRouter initialEntries={[`/s/${ID}`]}><AppRoutes /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole("button", { name: "Update shared shelf" }));
+    expect(await screen.findByText("That link is gone. Share again from your shelf.")).toBeInTheDocument();
+    expect(await loadMyShare()).toBeNull();
+    expect(screen.queryByText("This is your shared shelf")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Update shared shelf" })).toBeNull();
+  });
+
+  it("owner note: never uploads before your shelf has loaded, and uploads it with the saved name", async () => {
+    await saveMyShare(mine);
+    await saveShelf([album]);
+    sh.fetch.mockResolvedValue({ name: "Konstie", albums: [album], createdAt: mine.createdAt, updatedAt: mine.updatedAt });
+    sh.update.mockResolvedValue({ updatedAt: "2026-11-21T00:00:00Z" });
+    render(<MemoryRouter initialEntries={[`/s/${ID}`]}><AppRoutes /></MemoryRouter>);
+    const button = await screen.findByRole("button", { name: "Update shared shelf" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    expect(sh.update).toHaveBeenCalledWith(ID, "key", "Konstie", [album]);
+  });
+
+  it("owner note: an empty or unreadable shelf is never uploaded", async () => {
+    await saveMyShare(mine);
+    sh.fetch.mockResolvedValue({ name: "Konstie", albums: [album], createdAt: mine.createdAt, updatedAt: mine.updatedAt });
+    render(<MemoryRouter initialEntries={[`/s/${ID}`]}><AppRoutes /></MemoryRouter>);
+    const button = await screen.findByRole("button", { name: "Update shared shelf" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(button).toBeDisabled();
   });
 
   it("puts the Share button on your own shelf", async () => {

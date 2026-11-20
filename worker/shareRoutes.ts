@@ -23,15 +23,27 @@ async function overDailyCap(c: C): Promise<boolean> {
   const cap = Number(c.env.SHARE_WRITES_PER_DAY ?? "100");
   return Number((await c.env.KV.get(counterKey())) ?? "0") >= cap;
 }
+/**
+ * Counts a share write that already happened. A failure here is swallowed: the share is stored, and answering 503
+ * would leave an orphan nobody holds the key to. The cap is approximate anyway (KV is not atomic).
+ */
 async function countWrite(c: C): Promise<void> {
-  const n = Number((await c.env.KV.get(counterKey())) ?? "0");
-  await c.env.KV.put(counterKey(), String(n + 1), { expirationTtl: 2 * 24 * 60 * 60 });
+  try {
+    const n = Number((await c.env.KV.get(counterKey())) ?? "0");
+    await c.env.KV.put(counterKey(), String(n + 1), { expirationTtl: 2 * 24 * 60 * 60 });
+  } catch { /* see above */ }
 }
 
-async function readInput(c: C) {
-  const text = await c.req.text();
-  if (text.length > MAX_BODY) return null;
-  try { return parseShareInput(JSON.parse(text)); } catch { return null; }
+type Input = NonNullable<ReturnType<typeof parseShareInput>>;
+
+/** The body as a share, or the status to answer: 415 not JSON, 413 over 1 MB (bytes), 400 invalid. */
+async function readInput(c: C): Promise<Input | 400 | 413 | 415> {
+  // JSON only: a form or text/plain POST from another site would skip the browser's preflight.
+  if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) return 415;
+  if (Number(c.req.header("content-length") ?? "0") > MAX_BODY) return 413; // refuse before reading
+  const bytes = await c.req.arrayBuffer();
+  if (bytes.byteLength > MAX_BODY) return 413;
+  try { return parseShareInput(JSON.parse(new TextDecoder().decode(bytes))) ?? 400; } catch { return 400; }
 }
 
 const bearer = (c: C) => /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "")?.[1] ?? null;
@@ -47,7 +59,8 @@ async function owned(c: C, id: string): Promise<StoredShare | "missing" | "forbi
 }
 
 const busy = (c: C) => c.json({ error: "busy" }, 429);
-const invalid = (c: C) => c.json({ error: "invalid" }, 400);
+const refused = (c: C, status: 400 | 413 | 415) =>
+  c.json({ error: status === 413 ? "too large" : status === 415 ? "json only" : "invalid" }, status);
 
 /** Shared shelves: one KV entry per share, a one-year TTL renewed on every write, only the key's hash stored. */
 export function shareRoutes() {
@@ -57,7 +70,7 @@ export function shareRoutes() {
   r.post("/", async (c) => {
     if (await overLimit(c)) return busy(c);
     const input = await readInput(c);
-    if (!input) return invalid(c);
+    if (typeof input === "number") return refused(c, input);
     try {
       if (await overDailyCap(c)) return busy(c);
       const id = newShareId();
@@ -88,7 +101,7 @@ export function shareRoutes() {
       if (s === "missing") return c.json({ error: "not found" }, 404);
       if (s === "forbidden") return c.json({ error: "forbidden" }, 403);
       const input = await readInput(c);
-      if (!input) return invalid(c);
+      if (typeof input === "number") return refused(c, input);
       if (await overDailyCap(c)) return busy(c);
       const updatedAt = new Date().toISOString();
       await c.env.KV.put(shareKey(c.req.param("id")), JSON.stringify({ ...s, ...input, updatedAt }), { expirationTtl: YEAR });
