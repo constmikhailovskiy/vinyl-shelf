@@ -1,17 +1,55 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "vinyl-shelf",
-  "main": "worker/index.ts",
-  "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
-  // Shared cache and shared shelves. Created with `wrangler kv namespace create KV`; the id is not a secret.
-  "kv_namespaces": [{ "binding": "KV", "id": "4ac18ed8395a42c5b37088d83d171386" }],
-  // 20 model-backed requests a minute per visitor (fun facts and recommendations).
-  // Covers and search are cheap lookups: 300 a minute per visitor, enough for a first import.
-  "ratelimits": [
-    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
-    { "name": "COVER_LIMITER", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } },
-    { "name": "SHARE_LIMITER", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } }
-  ]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "deweydecks",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api/*"
+		]
+	},
+	// Shared cache and shared shelves. Created with `wrangler kv namespace create KV`; the id is not a secret.
+	"kv_namespaces": [
+		{
+			"binding": "KV",
+			"id": "4ac18ed8395a42c5b37088d83d171386"
+		},
+		{
+			"binding": "vinyl_shelf",
+			"id": "4ac18ed8395a42c5b37088d83d171386",
+			"remote": true
+		}
+	],
+	// 20 model-backed requests a minute per visitor (fun facts and recommendations).
+	// Covers and search are cheap lookups: 300 a minute per visitor, enough for a first import.
+	"ratelimits": [
+		{
+			"name": "RATE_LIMITER",
+			"namespace_id": "1001",
+			"simple": {
+				"limit": 20,
+				"period": 60
+			}
+		},
+		{
+			"name": "COVER_LIMITER",
+			"namespace_id": "1002",
+			"simple": {
+				"limit": 300,
+				"period": 60
+			}
+		},
+		{
+			"name": "SHARE_LIMITER",
+			"namespace_id": "1003",
+			"simple": {
+				"limit": 5,
+				"period": 60
+			}
+		}
+	]
 }

@@ -12,7 +12,7 @@ export function PrivacyPage() {
       <main className="prose">
         <h1>Privacy</h1>
         <p className="lead">
-          Vinyl Shelf has no accounts, no cookies and no analytics. Your shelf lives in your own browser. The only thing
+          Dewey Decks has no accounts, no cookies and no analytics. Your shelf lives in your own browser. The only thing
           our server keeps about you is a shelf you choose to share.
         </p>
 
@@ -66,7 +66,7 @@ export function PrivacyPage() {
           {" "}<a href={CONTACT_URL} target="_blank" rel="noopener noreferrer">open an issue on GitHub</a>.
           Send the shelf's link and we'll remove it.
         </p>
-        <p className="muted"><Link to="/">← Vinyl Shelf</Link></p>
+        <p className="muted"><Link to="/">← Dewey Decks</Link></p>
       </main>
       <Footer />
     </div>

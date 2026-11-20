@@ -1,6 +1,6 @@
-# Vinyl Shelf
+# Dewey Decks
 
-A minimal vinyl shelf for your record collection. Import a Discogs CSV (or add albums by search), see real
+A record shelf for your vinyl collection, filed your way. Import a Discogs CSV (or add albums by search), see real
 covers as spines or a grid, and open any record for sourced fun facts and 3–5 albums you don't own yet.
 
 - Front end: Vite + React. The collection lives in the visitor's browser (IndexedDB), no accounts.
@@ -38,7 +38,7 @@ Cost: one facts call and one recommendations call per album, ever (cached for ev
 1. Create a Cloudflare account, then `pnpm wrangler login`.
 2. The KV namespace already exists (its id is in `wrangler.jsonc`). On a new account, run
    `pnpm wrangler kv namespace create KV` and replace that id.
-3. `pnpm deploy` → the site is live on `vinyl-shelf.<your-subdomain>.workers.dev`.
+3. `pnpm deploy` → the site is live on `deweydecks.<your-subdomain>.workers.dev`.
 4. Add the secrets (each asks for the value; it never goes into git):
    ```bash
    pnpm wrangler secret put ANTHROPIC_API_KEY
@@ -46,7 +46,7 @@ Cost: one facts call and one recommendations call per album, ever (cached for ev
    ```
    Optional plain-text variables (dashboard → Worker → Settings → Variables and Secrets): `DAILY_CAP_USD` (default 1),
    `SHARE_WRITES_PER_DAY` (default 100).
-5. Deploy on every push: dashboard → Workers & Pages → `vinyl-shelf` → Settings → Build → Connect → GitHub, branch
+5. Deploy on every push: dashboard → Workers & Pages → `deweydecks` → Settings → Build → Connect → GitHub, branch
    `main`, build command `pnpm build`, deploy command `pnpm wrangler deploy`, root directory `/`.
 
 The free Workers plan allows 100k requests/day and 1,000 KV writes/day (about 3 writes per new album).
@@ -55,7 +55,7 @@ Switch to Workers Paid ($5/month) if the site gets traffic.
 ## Your own domain
 
 1. Cloudflare dashboard → Domain Registration → Register Domains, buy the name (sold at cost).
-2. Workers & Pages → `vinyl-shelf` → Settings → Domains & Routes → Add → Custom domain → your domain.
+2. Workers & Pages → `deweydecks` → Settings → Domains & Routes → Add → Custom domain → your domain.
 
 ## Before going public: check the sources' terms
 
