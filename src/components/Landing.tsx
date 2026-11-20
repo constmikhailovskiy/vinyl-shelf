@@ -60,7 +60,7 @@ export function Landing() {
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <span>Import Discogs CSV</span>
+        <span>Import from Discogs</span>
         <span className="row-arrow" aria-hidden="true">→</span>
       </label>
       <input
@@ -68,7 +68,7 @@ export function Landing() {
         className="visually-hidden"
         type="file"
         accept=".csv,text/csv"
-        aria-label="Import Discogs CSV"
+        aria-label="Import from Discogs"
         onChange={(e) => void importFile(e.target.files?.[0])}
       />
       {error && <p className="row-error" role="alert">{error}</p>}

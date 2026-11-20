@@ -33,14 +33,14 @@ beforeEach(() => { store.shelf = []; store.saved = null; });
 describe("Landing", () => {
   it("imports a Discogs CSV and opens the shelf", async () => {
     renderLanding();
-    await userEvent.upload(screen.getByLabelText("Import Discogs CSV"), new File([csv], "c.csv", { type: "text/csv" }));
+    await userEvent.upload(screen.getByLabelText("Import from Discogs"), new File([csv], "c.csv", { type: "text/csv" }));
     await screen.findByText("shelf page");
     expect(store.saved).toHaveLength(150);
   });
 
   it("explains a wrong file and saves nothing", async () => {
     renderLanding();
-    await userEvent.upload(screen.getByLabelText("Import Discogs CSV"), new File(["a,b\n1,2"], "x.csv", { type: "text/csv" }));
+    await userEvent.upload(screen.getByLabelText("Import from Discogs"), new File(["a,b\n1,2"], "x.csv", { type: "text/csv" }));
     expect(await screen.findByText(/doesn't look like a Discogs collection export/)).toBeInTheDocument();
     expect(store.saved).toBeNull();
   });
