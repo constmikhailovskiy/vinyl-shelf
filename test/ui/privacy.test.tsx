@@ -30,7 +30,8 @@ describe("privacy page", () => {
     expect(text).toContain("no accounts, no cookies and no analytics");
     expect(text).toContain("one year after you last update it");
     expect(text).toContain("Stop sharing");
-    expect(text).toContain("Google Fonts");
+    expect(text).not.toContain("Google");
+    expect(text).toContain("fonts are served by this site");
     expect(text).toContain("Cloudflare");
     expect(text).toContain("Anthropic");
   });

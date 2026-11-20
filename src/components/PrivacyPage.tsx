@@ -44,7 +44,7 @@ export function PrivacyPage() {
             your IP address only to limit how many requests one visitor can make per minute. We don't store it.</li>
           <li><strong>Deezer and Apple</strong>: your browser loads album covers straight from their servers, so they see
             your IP address. Our server asks them for covers and links by artist and title only.</li>
-          <li><strong>Google Fonts</strong>: your browser loads the site's fonts from Google, which sees your IP address.</li>
+          <li><strong>Fonts</strong>: the fonts are served by this site itself, so no font service sees your visit.</li>
           <li><strong>Discogs and Wikipedia</strong>: our server asks them about albums (release details, the album's
             article). Nothing about you is sent.</li>
           <li><strong>Anthropic</strong> (Claude): our server sends it an album's Wikipedia article or a list of candidate
