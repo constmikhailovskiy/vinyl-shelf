@@ -384,3 +384,16 @@ button { font: inherit; color: inherit; }
 .prose li { margin-bottom: 8px; }
 .prose .lead { font-size: 18px; color: var(--muted); }
 .footer a { color: var(--fg); margin-left: 12px; }
+
+/* Hover: the record turns at 33⅓ rpm. The vinyl, the header logo and the mark beside "Your records". */
+.vinyl-spin, .wordmark svg, .hero h1 svg { transform-box: fill-box; transform-origin: center; }
+.vinyl:hover .vinyl-spin, .wordmark:hover svg, .hero h1 svg:hover { animation: spin33 1.8s linear infinite; }
+.hero h1 svg { pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .vinyl:hover .vinyl-spin, .wordmark:hover svg, .hero h1 svg:hover { animation: none; } }
+
+/* Phones: the film credit moves from the top overlay to a quiet line at the bottom of the start page
+   (CC BY needs the credit, but it shouldn't sit under the header). */
+@media (max-width: 640px) {
+  .film-credit { position: static; order: 99; max-width: none; margin: 0; padding: 14px var(--gutter) 22px;
+    text-align: left; font-size: 10px; opacity: .55; }
+}

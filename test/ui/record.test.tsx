@@ -172,6 +172,17 @@ describe("RecordView on a phone", () => {
     expect(title.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("colours the vinyl from the Discogs format, and keeps black when there is none", () => {
+    renderRecord({ ...heaven, format: "LP, Album, Ltd, Whi" });
+    expect(screen.getByTestId("sleeve").querySelector(".vinyl-disc")!.getAttribute("fill")).not.toBe("#0e0d0c");
+    expect(screen.getByTestId("sleeve").querySelector(".vinyl")).toHaveAttribute("aria-label", "white vinyl");
+  });
+
+  it("draws classic black vinyl for a plain LP", () => {
+    renderRecord({ ...heaven, format: "LP, Album" });
+    expect(screen.getByTestId("sleeve").querySelector(".vinyl-disc")).toHaveAttribute("fill", "#0e0d0c");
+  });
+
   it("uses a colour tile as the sleeve when there is no cover", () => {
     renderRecord(heaven);
     expect(within(screen.getByTestId("sleeve")).queryByRole("img")).toBeNull();
