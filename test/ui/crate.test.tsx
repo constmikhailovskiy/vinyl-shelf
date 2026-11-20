@@ -35,9 +35,11 @@ function renderCrate(opts: { albums?: Album[]; covers?: Record<string, CoverInfo
 }
 
 const stack = () => screen.getByRole("group", { name: "Crate" });
-function swipe(from: number, to: number) {
-  fireEvent.pointerDown(stack(), { clientY: from });
-  fireEvent.pointerUp(stack(), { clientY: to });
+function swipe(from: number, to: number, dx = 0) {
+  fireEvent.pointerDown(stack(), { clientX: 100, clientY: from, isPrimary: true, button: 0, pointerId: 1 });
+  fireEvent.pointerUp(stack(), { clientX: 100 + dx, clientY: to, isPrimary: true, button: 0, pointerId: 1 });
+  // A real browser follows pointerup with a click on the same element.
+  fireEvent.click(stack());
 }
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
@@ -68,6 +70,35 @@ describe("CrateView", () => {
     expect(screen.getByText("3 / 150")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Previous record" }));
     expect(screen.getByText("2 / 150")).toBeInTheDocument();
+  });
+
+  it("does not open the record on pointerup alone, so the follow-up click cannot land on the record page", () => {
+    renderCrate();
+    fireEvent.pointerDown(stack(), { clientX: 100, clientY: 300, isPrimary: true, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(stack(), { clientX: 100, clientY: 300, isPrimary: true, button: 0, pointerId: 1 });
+    expect(screen.getByText("1 / 150")).toBeInTheDocument();
+    expect(screen.queryByText(/^record /)).toBeNull();
+  });
+
+  it("neither opens nor steps on a sideways flick", () => {
+    renderCrate();
+    swipe(300, 300, 80);
+    expect(screen.getByText("1 / 150")).toBeInTheDocument();
+    expect(screen.queryByText(/^record /)).toBeNull();
+  });
+
+  it("ignores a second finger's pointerup", () => {
+    renderCrate();
+    fireEvent.pointerDown(stack(), { clientX: 100, clientY: 300, isPrimary: true, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(stack(), { clientX: 100, clientY: 100, isPrimary: false, button: 0, pointerId: 2 });
+    expect(screen.getByText("1 / 150")).toBeInTheDocument();
+  });
+
+  it("clears a stale shelf scroll position when it opens a record", () => {
+    sessionStorage.setItem("vs:scroll", "3000");
+    renderCrate();
+    swipe(300, 290);
+    expect(sessionStorage.getItem("vs:scroll")).toBe("0");
   });
 
   it("opens the front record on a tap", () => {

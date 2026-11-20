@@ -5,6 +5,7 @@ import type { CoverInfo } from "../../shared/types";
 import { clampIndex, crateOrder, stackSlots, startIndex } from "../lib/crate";
 import type { Group } from "../lib/group";
 import { recordPath } from "../lib/paths";
+import { rememberScroll } from "./SpinesView";
 
 /** sessionStorage key: the id of the record in front, so "← Crate" comes back to it. */
 export const CRATE_KEY = "vs:crate";
@@ -23,7 +24,10 @@ export function CrateView({ groups, covers }: { groups: Group[]; covers: Record<
   // The position is the record's id, not its index: when search narrows the list the same record stays in front
   // if it is still there, otherwise the crate starts at the first one.
   const [currentId, setCurrentId] = useState<string | null>(readRemembered);
-  const y0 = useRef<number | null>(null);
+  // Pointer events only measure the gesture; a click opens the record. Opening on pointerup would let the
+  // browser's follow-up click land on the new record page (where "Remove from shelf" may sit under the finger).
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const swiped = useRef(false);
 
   const n = order.length;
   const index = startIndex(order, currentId);
@@ -36,15 +40,25 @@ export function CrateView({ groups, covers }: { groups: Group[]; covers: Record<
     setCurrentId(next.album.id);
     remember(next.album.id);
   };
-  const open = () => { remember(front.album.id); navigate(recordPath(front.album)); };
+  const open = () => { remember(front.album.id); rememberScroll(); navigate(recordPath(front.album)); };
 
+  const onPointerDown = (e: PointerEvent) => {
+    swiped.current = false;
+    start.current = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+  };
   const onPointerUp = (e: PointerEvent) => {
-    if (y0.current === null) return;
-    const dy = e.clientY - y0.current;
-    y0.current = null;
-    if (dy < -SWIPE) go(1);
-    else if (dy > SWIPE) go(-1);
-    else open();
+    const s = start.current;
+    if (!s || e.pointerId !== s.id) return;
+    start.current = null;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (Math.hypot(dx, dy) < SWIPE) return; // a tap: the click that follows opens the record
+    swiped.current = true; // any real movement is a gesture, never a tap
+    if (Math.abs(dy) > Math.abs(dx)) go(dy < 0 ? 1 : -1);
+  };
+  const onClick = () => {
+    if (swiped.current) { swiped.current = false; return; }
+    open();
   };
   const onKeyDown = (e: KeyboardEvent) => {
     const action = ({ ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 } as Record<string, number>)[e.key];
@@ -67,9 +81,11 @@ export function CrateView({ groups, covers }: { groups: Group[]; covers: Record<
         role="group"
         aria-label="Crate"
         tabIndex={0}
-        onPointerDown={(e) => { y0.current = e.clientY; }}
+        onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => { y0.current = null; }}
+        onPointerCancel={() => { start.current = null; }}
+        onPointerLeave={() => { start.current = null; }}
+        onClick={onClick}
         onKeyDown={onKeyDown}
       >
         {stackSlots(index, n).map((s) => {
@@ -113,7 +129,7 @@ export function CrateView({ groups, covers }: { groups: Group[]; covers: Record<
           </button>
         </div>
       </div>
-      <Link to={recordPath(album)} className="crate-open" onClick={() => remember(album.id)}>Open record →</Link>
+      <Link to={recordPath(album)} className="crate-open" onClick={() => { remember(album.id); rememberScroll(); }}>Open record →</Link>
     </div>
   );
 }
