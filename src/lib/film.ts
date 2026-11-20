@@ -22,6 +22,18 @@ export const LOOPS: Loop[] = [
     href: "https://archive.org/details/LampOfMemory" },
   { id: "stardust", credit: "Stardust, Soundie, 1940s · public domain · altered",
     href: "https://archive.org/details/SoundieJ" },
+  { id: "gramophone", credit: "Wind up gramophone · Fredrik Johansson · CC BY 3.0 · altered",
+    href: "https://commons.wikimedia.org/wiki/File:Wind_up_gramophone.webm" },
+  { id: "needle", credit: "LS911 camera and the old record player · LargeSense · CC BY 3.0 · altered",
+    href: "https://commons.wikimedia.org/wiki/File:LS911_9x11_inch_large_format_digital_camera_and_the_old_record_player.webm" },
+  { id: "candle", credit: "White candle · Jahobr · public domain (CC0) · altered",
+    href: "https://commons.wikimedia.org/wiki/File:White_candle_video.webm" },
+  { id: "fog-lake", credit: "Morning fog on lake · Alabama Extension · public domain (CC0) · altered",
+    href: "https://commons.wikimedia.org/wiki/File:Morning_Fog_on_Lake_BRoll_10s.webm" },
+  { id: "moths", credit: "Moths drawn to park lights · IP49XX · public domain (CC0) · altered",
+    href: "https://commons.wikimedia.org/wiki/File:Moths_drawn_to_park_lights.webm" },
+  { id: "frost-wood", credit: "Wila in freezing fog · Extemporalist · public domain (CC0) · altered",
+    href: "https://commons.wikimedia.org/wiki/File:Okanagan_Wila_wafting_on_branches_in_freezing_fog.webm" },
 ];
 
 export function pickLoop(random: () => number = Math.random): Loop {

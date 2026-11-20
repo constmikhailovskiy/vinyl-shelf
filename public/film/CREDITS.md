@@ -1,8 +1,9 @@
 # Film loops
 
 Rebuild with `scripts/make-film-loops.sh <downloaded sources dir> public/film`. All sources checked 2026-11-20.
-Treatment for every loop (the "altered" in each on-page credit): slowed to 65%, 24 fps, graded (teal shadows,
-warm highlights), slightly blurred, played forward then reversed; some mirrored down the middle; no audio.
+Treatment for every loop (the "altered" in each on-page credit): slowed, 24 fps, graded, slightly blurred, played
+forward then reversed; some mirrored down the middle; no audio. The first seven are slowed to 65% with a teal/warm
+grade; the later six (from `gramophone` on) get a slower, darker treatment, listed per loop in the second table.
 
 | Loop | Source | Author | Licence | Segment |
 | --- | --- | --- | --- | --- |
@@ -13,6 +14,21 @@ warm highlights), slightly blurred, played forward then reversed; some mirrored 
 | record | [Beachfront B-Roll: Record Background](https://commons.wikimedia.org/wiki/File:Beachfront_B-Roll-_Record_Background_(Free_to_Use_Stock_Footage).webm) | Beachfront B-Roll | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 0:02, 9 s |
 | lamp-of-memory | [Soundie – Lamp of Memory (1944)](https://archive.org/details/LampOfMemory) | RCM Productions | [Public Domain](http://creativecommons.org/licenses/publicdomain/) | 1:26, 9 s, mirrored |
 | stardust | [Soundie – Stardust](https://archive.org/details/SoundieJ) | RCM Productions | [Public Domain](http://creativecommons.org/licenses/publicdomain/) | 1:54, 9 s, mirrored |
+
+### Later loops (darker treatment)
+
+Grades: *sodium* (street-lamp orange), *crimson* (deep red), *sickly* (murky green-teal); all cap the whites at
+about 0.3–0.6 and lift the blacks a little. *Ghost*: each frame laid over the one a third of a second earlier.
+*Trail*: bright points leave fading trails. *Stutter*: one frame in 13 dropped. *Push-in*: a slow ~10% zoom.
+
+| Loop | Source | Author | Licence | Segment | Treatment |
+| --- | --- | --- | --- | --- | --- |
+| gramophone | [Wind up gramophone.webm](https://commons.wikimedia.org/wiki/File:Wind_up_gramophone.webm) | Fredrik Johansson | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 1:02, 6 s, cropped to the record | 50%, sodium, ghost, stutter |
+| needle | [LS911 9x11 inch large format digital camera and the old record player.webm](https://commons.wikimedia.org/wiki/File:LS911_9x11_inch_large_format_digital_camera_and_the_old_record_player.webm) | LargeSense | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 0:03, 5 s, flipped + mirrored | 45%, crimson, ghost |
+| candle | [White candle video.webm](https://commons.wikimedia.org/wiki/File:White_candle_video.webm) | Jahobr | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 0:10, 5 s, mirrored | 45%, crimson, trail, push-in |
+| fog-lake | [Morning Fog on Lake BRoll 10s.webm](https://commons.wikimedia.org/wiki/File:Morning_Fog_on_Lake_BRoll_10s.webm) | Alabama Extension (Margaret Barse) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (also on the [Flickr original](https://www.flickr.com/photos/alabama_extension/51309777129/)) | 0:01, 6 s | 50%, sickly, ghost, push-in |
+| moths | [Moths drawn to park lights.webm](https://commons.wikimedia.org/wiki/File:Moths_drawn_to_park_lights.webm) | IP49XX | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 0:02, 6 s, top of the portrait frame (the lamp) | 55%, sodium, trail |
+| frost-wood | [Okanagan Wila wafting on branches in freezing fog.webm](https://commons.wikimedia.org/wiki/File:Okanagan_Wila_wafting_on_branches_in_freezing_fog.webm) | Extemporalist | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 0:04, 6 s, mirrored | 50%, sickly, ghost, stutter |
 
 The CC BY loops are shared under the same licences as their sources' terms allow; the on-page credit links to
 each source page, where the licence is stated.
