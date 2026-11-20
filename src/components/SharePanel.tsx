@@ -72,7 +72,10 @@ export function SharePanel({ albums }: { albums: Album[] }) {
 
   return (
     <div className="share">
-      <button type="button" className={mine ? "pill-btn on" : "pill-btn"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className={mine ? "share-btn on" : "share-btn"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {mine
+          ? <span className="share-dot" aria-hidden="true" />
+          : <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>}
         {mine ? "Shared" : "Share"}
       </button>
       {open && (

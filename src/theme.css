@@ -364,3 +364,13 @@ button { font: inherit; color: inherit; }
   border-radius: 999px; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; }
 .listen-link:hover { border-color: var(--accent); opacity: 1; }
 @media (max-width: 640px) { .listen-link { min-height: 44px; } }
+
+/* Share: a quiet mono link beside the record count, not a button that outweighs the heading. */
+.toolbar-title .share { align-self: center; }
+.share-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 2px; border: 0; background: transparent;
+  color: var(--muted); font-family: var(--mono); font-size: 12px; cursor: pointer; text-decoration: underline;
+  text-decoration-color: var(--rule); text-underline-offset: 4px; }
+.share-btn:hover, .share-btn[aria-expanded="true"] { color: var(--fg); text-decoration-color: var(--accent); }
+.share-btn.on { color: var(--fg); }
+.share-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+@media (max-width: 640px) { .share-btn { min-height: 44px; } }
