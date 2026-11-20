@@ -42,8 +42,15 @@ export function AddSearch({ query, owned, searchAlbums, onAdd }: AddSearchProps)
       {state === "idle" && results.length === 0 && <p className="quiet">No albums found.</p>}
       {results.map((a) => {
         const own = ownedKeys.has(albumKey(a.artist, a.title)) || added.has(a.id);
+        const add = async () => { await onAdd(a); setAdded((s) => new Set(s).add(a.id)); };
+        // The whole row adds on click (a bigger target); the Add button stays for keyboard and screen readers.
+        // Clicks on the button itself are left to the button, so one click adds once.
         return (
-          <div key={a.id} className="add-row">
+          <div
+            key={a.id}
+            className={own ? "add-row" : "add-row clickable"}
+            onClick={own ? undefined : (e) => { if (!(e.target as Element).closest("button")) void add(); }}
+          >
             <div className="add-text">
               <span>{a.title}</span>
               <span className="muted">{[a.artist, a.year].filter(Boolean).join(" · ")}</span>
@@ -55,7 +62,7 @@ export function AddSearch({ query, owned, searchAlbums, onAdd }: AddSearchProps)
                 type="button"
                 className="ghost"
                 aria-label={`Add ${a.title} by ${a.artist} to shelf`}
-                onClick={async () => { await onAdd(a); setAdded((s) => new Set(s).add(a.id)); }}
+                onClick={() => void add()}
               >
                 Add
               </button>

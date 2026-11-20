@@ -41,6 +41,21 @@ describe("find or add a record", () => {
     expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ id: "deezer:rg-1", title: "Spooky" }));
   });
 
+  it("adds when you click anywhere on the row, once", async () => {
+    const onAdd = renderShelf(async () => [dzAlbum("Lush", "Spooky", "rg-1")]);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
+    await userEvent.click(await screen.findByText("Spooky"));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("On your shelf")).toBeInTheDocument();
+  });
+
+  it("does nothing when you click a row you already own", async () => {
+    const onAdd = renderShelf(async () => [dzAlbum("Cocteau Twins", "Heaven or Las Vegas", "rg-2")]);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "heaven or");
+    await userEvent.click(await screen.findByText("Heaven or Las Vegas"));
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
   it("marks results you already own", async () => {
     renderShelf(async () => [dzAlbum("Cocteau Twins", "Heaven or Las Vegas", "rg-2")]);
     await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "heaven or");

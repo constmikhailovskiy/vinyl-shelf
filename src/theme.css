@@ -430,3 +430,8 @@ button.row.secondary { color: var(--muted); }
   .toolbar[data-searching] .find input { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .find-row, .find, .find input { transition: none; } }
+
+/* A search result you can add: the whole row is the target. */
+.add-row.clickable { cursor: pointer; transition: background .15s ease; }
+.add-row.clickable:hover { background: var(--card); }
+.add-row.clickable:hover .ghost { color: var(--fg); border-color: var(--accent); }
