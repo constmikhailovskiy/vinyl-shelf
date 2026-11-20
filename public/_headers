@@ -1,0 +1,3 @@
+# Shared shelves are personal: keep them out of search engines.
+/s/*
+  X-Robots-Tag: noindex
