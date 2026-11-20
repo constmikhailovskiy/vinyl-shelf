@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../../worker/index";
-import { keepGrounded } from "../../worker/facts";
+import { fromNumbered } from "../../worker/facts";
 import { keepCandidates } from "../../worker/recs";
 import { findArticle } from "../../worker/wikipedia";
 import type { Llm } from "../../worker/llm";
@@ -59,12 +59,8 @@ describe("findArticle picks the right album", () => {
 
 describe("model output limits", () => {
   const article = "Heaven or Las Vegas is the sixth studio album by the Scottish band Cocteau Twins, released on 17 September 1990 by 4AD. The album was recorded in the band's own studio.";
-  it("rejects quotes shorter than 40 characters", () => {
-    expect(keepGrounded([{ text: "x", quote: "the" }], article)).toEqual([]);
-  });
   it("drops facts longer than 300 characters", () => {
-    const quote = "Heaven or Las Vegas is the sixth studio album by the Scottish band Cocteau Twins";
-    expect(keepGrounded([{ text: "a".repeat(301), quote }], article)).toEqual([]);
+    expect(fromNumbered([{ text: "a".repeat(301), sentence: 1 }], [article])).toEqual([]);
   });
   it("drops recommendations with a reason longer than 200 characters", () => {
     const cands = [{ artist: "Lush", title: "Spooky" }];
