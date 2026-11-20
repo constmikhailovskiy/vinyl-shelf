@@ -16,6 +16,10 @@ export function fakeKv() {
       data.set(key, value);
       ttls.set(key, opts?.expirationTtl);
     },
+    async delete(key: string) {
+      data.delete(key);
+      ttls.delete(key);
+    },
   };
   return kv;
 }

@@ -11,6 +11,7 @@ import { findDeezerCover, searchDeezer } from "./deezer";
 import { findArtwork } from "./itunes";
 import { anthropicLlm, type Llm } from "./llm";
 import { getCandidates, rankRecs } from "./recs";
+import { shareRoutes } from "./shareRoutes";
 import { findArticle } from "./wikipedia";
 
 const DAY = 24 * 60 * 60;
@@ -41,6 +42,7 @@ export function createApp(deps: Deps = {}) {
   const app = new Hono<{ Bindings: Env }>();
 
   app.get("/api/health", (c) => c.json({ ok: true }));
+  app.route("/api/shares", shareRoutes());
 
   /**
    * 20 uncached lookups a minute per visitor (cached answers are free and never limited).

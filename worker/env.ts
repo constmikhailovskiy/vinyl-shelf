@@ -8,4 +8,8 @@ export interface Env {
   RATE_LIMITER?: RateLimit;
   /** Cheaper lookups (covers, search): a higher per-visitor limit than the model routes. */
   COVER_LIMITER?: RateLimit;
+  /** Shared shelves: 5 creates, updates or deletes a minute per visitor. */
+  SHARE_LIMITER?: RateLimit;
+  /** Site-wide daily cap on share creates and updates (default 100), to protect the free KV write quota. */
+  SHARE_WRITES_PER_DAY?: string;
 }
