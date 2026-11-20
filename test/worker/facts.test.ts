@@ -15,11 +15,13 @@ const wiki = () =>
   ]);
 
 const realQuote = "Heaven or Las Vegas is the sixth studio album by the Scottish band Cocteau Twins, released on 17 September 1990 by 4AD.";
-const fakeLlm = (facts: { text: string; quote: string }[] | null): Llm & { calls: number } => {
-  const llm = { calls: 0, async parse() { llm.calls++; return { data: facts ? { facts } : null, usd: 0.001 } as never; } };
+const fakeLlm = (facts: { text: string; quote: string }[] | null, usd = 0.001): Llm & { calls: number } => {
+  const llm = { calls: 0, async parse() { llm.calls++; return { data: facts ? { facts } : null, usd } as never; } };
   return llm;
 };
 
+const spent = async (env: ReturnType<typeof fakeEnv>) =>
+  Number(await env.KV.get(`spend:${new Date().toISOString().slice(0, 10)}`));
 const url = "/api/facts?artist=Cocteau%20Twins&title=Heaven%20Or%20Las%20Vegas";
 
 describe("keepGrounded", () => {
@@ -45,9 +47,16 @@ describe("GET /api/facts", () => {
     expect(body.status).toBe("ok");
     expect(body.data.facts).toEqual([{ text: "Sixth album.", quote: realQuote }]);
     expect(body.data.source).toEqual({ title: "Heaven or Las Vegas", url: "https://en.wikipedia.org/wiki/Heaven_or_Las_Vegas" });
-    // The reservation (not the measured cost) is what gets counted, before the model runs.
-    expect(Number(await env.KV.get(`spend:${new Date().toISOString().slice(0, 10)}`))).toBe(0.002);
+    // The call cost $0.001, more than the $0.0005 reserved before it: the real cost is what counts.
+    expect(await spent(env)).toBeCloseTo(0.001, 9);
   });
+
+  it("books the reservation when the call cost less than it", async () => {
+    const env = fakeEnv();
+    await createApp({ fetch: wiki(), llm: () => fakeLlm([{ text: "Sixth album.", quote: realQuote }], 0.0001) }).request(url, {}, env);
+    expect(await spent(env)).toBeCloseTo(0.0005, 9);
+  });
+
 
   it("serves the second request from KV", async () => {
     const llm = fakeLlm([{ text: "Sixth album.", quote: realQuote }]);

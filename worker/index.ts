@@ -15,8 +15,9 @@ import { findArticle } from "./wikipedia";
 
 const DAY = 24 * 60 * 60;
 // Reserved before every model call, so a failed counter write means "no call", never "free call".
-// Haiku 5.5 facts/recs calls cost about $0.001; the reservation is deliberately generous.
-const RESERVE_USD = 0.002;
+// A typical Haiku 5.5 facts or recs call costs $0.0003–0.0005; when a call costs more than the reservation,
+// the difference is booked after it (settle), so the cap counts max(real cost, reservation).
+const RESERVE_USD = 0.0005;
 
 export interface Deps {
   fetch?: FetchFn;
@@ -60,6 +61,12 @@ export function createApp(deps: Deps = {}) {
     } catch {
       return false;
     }
+  }
+
+  /** Books what a call cost beyond its reservation. A failed write here is tolerated: the reservation stands. */
+  async function settle(kv: KVNamespace, usd: number): Promise<void> {
+    if (usd <= RESERVE_USD) return;
+    try { await addSpend(kv, usd - RESERVE_USD); } catch { /* KV write limit: the reservation is still counted */ }
   }
 
   // Cover for one album: Deezer, then iTunes. Only hits are stored, misses would spend KV writes.
@@ -121,7 +128,8 @@ export function createApp(deps: Deps = {}) {
       const article = await findArticle(artist, title, fetchFn);
       if (!article) return c.json(await writeSection<FactsData>(kv, key, { status: "empty" }));
       if (!(await reserve(kv, c.env))) return c.json({ status: "capped" } satisfies Section<FactsData>);
-      const { facts } = await buildFacts(article, llmFor(c.env));
+      const { facts, usd } = await buildFacts(article, llmFor(c.env));
+      await settle(kv, usd);
       const section: Section<FactsData> = facts.length
         ? { status: "ok", data: { facts, source: { title: article.title, url: article.url } } }
         : { status: "empty" };
@@ -144,7 +152,8 @@ export function createApp(deps: Deps = {}) {
       const candidates = await getCandidates(artist, c.env.LASTFM_API_KEY, fetchFn);
       if (!candidates.length) return c.json(await writeSection<{ recs: Rec[] }>(kv, key, { status: "empty" }));
       if (!(await reserve(kv, c.env))) return c.json({ status: "capped" } satisfies Section<{ recs: Rec[] }>);
-      const { recs } = await rankRecs({ artist, title }, candidates, llmFor(c.env));
+      const { recs, usd } = await rankRecs({ artist, title }, candidates, llmFor(c.env));
+      await settle(kv, usd);
       const section: Section<{ recs: Rec[] }> = recs.length ? { status: "ok", data: { recs } } : { status: "empty" };
       return c.json(await writeSection(kv, key, section));
     } catch {

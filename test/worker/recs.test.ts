@@ -132,6 +132,26 @@ describe("GET /api/recs", () => {
     expect(body.data.recs[0]).toMatchObject({ artist: "Cranes", title: "Future Songs" });
   });
 
+  it("books the recommendation call's real cost when it is above the reservation", async () => {
+    const env = fakeEnv({ LASTFM_API_KEY: "" });
+    const picks = [{ artist: "Cranes", title: "Future Songs", why: "Same haze." }];
+    const llm = { async parse() { return { data: { picks }, usd: 0.0009 } as never; } };
+    await createApp({ fetch: routeFetch(deezerRoutes), llm: () => llm }).request(url, {}, env);
+    expect(Number(await env.KV.get(`spend:${new Date().toISOString().slice(0, 10)}`))).toBeCloseTo(0.0009, 9);
+  });
+
+  it("lets about 2,000 typical calls through a $1 cap, not 500", async () => {
+    // $0.0015 left: three typical $0.0004 calls book $0.0005 each and all run; a flat $0.002 allowed one.
+    const env = fakeEnv({ LASTFM_API_KEY: "" });
+    await env.KV.put(`spend:${new Date().toISOString().slice(0, 10)}`, "0.9985");
+    const picks = [{ artist: "Cranes", title: "Future Songs", why: "Same haze." }];
+    let calls = 0;
+    const llm = { async parse() { calls++; return { data: { picks }, usd: 0.0004 } as never; } };
+    const app = createApp({ fetch: routeFetch(deezerRoutes), llm: () => llm });
+    for (const t of ["A", "B", "C"]) await app.request(`/api/recs?artist=Cocteau%20Twins&title=${t}`, {}, env);
+    expect(calls).toBe(3);
+  });
+
   it("is capped without calling the model once the daily cap is spent", async () => {
     const env = fakeEnv();
     await env.KV.put(`spend:${new Date().toISOString().slice(0, 10)}`, "5");
