@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "reshelved",
+	"name": "vinyl-shelf", // the deployed Worker: reshelved.space and the secrets are attached to it
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-11-01",
 	"compatibility_flags": [

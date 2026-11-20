@@ -19,9 +19,13 @@ describe("the site is called Reshelved", () => {
     expect(within(banner).getByRole("link", { name: "Reshelved" })).toHaveAttribute("href", "/");
   });
 
-  it("in the browser tab and the Worker", () => {
+  it("in the browser tab", () => {
     expect(readFileSync("index.html", "utf8")).toContain("<title>Reshelved</title>");
-    expect(readFileSync("wrangler.jsonc", "utf8")).toMatch(/"name": "reshelved"/);
+  });
+
+  it("keeps the deployed Worker's name, which the domain and secrets are attached to", () => {
+    // Renaming it would make GitHub deploys fail or create a second Worker without the domain and secrets.
+    expect(readFileSync("wrangler.jsonc", "utf8")).toMatch(/"name": "vinyl-shelf"/);
   });
 
   it("nowhere by an old name in the app", () => {
