@@ -1,17 +1,18 @@
 import { Hono, type Context } from "hono";
 import type { Env } from "./env";
+import { claimsKey, pruneClaims, registerClaimRoutes } from "./claimRoutes";
 import { newOwnerKey, newShareId, parseShareInput, sameHash, sha256Hex, SHARE_ID, toPublic, type StoredShare } from "./shares";
 
-const YEAR = 365 * 24 * 60 * 60;
+export const YEAR = 365 * 24 * 60 * 60;
 const MAX_BODY = 1_000_000;
 const today = () => new Date().toISOString().slice(0, 10);
 const counterKey = () => `share-writes:${today()}`;
-const shareKey = (id: string) => `share:${id}`;
+export const shareKey = (id: string) => `share:${id}`;
 
-type C = Context<{ Bindings: Env }>;
+export type C = Context<{ Bindings: Env }>;
 
 /** POST/PUT/DELETE: 5 a minute per visitor. Reads are never limited. No binding (local dev) = no limit. */
-async function overLimit(c: C): Promise<boolean> {
+export async function overLimit(c: C): Promise<boolean> {
   const limiter = c.env.SHARE_LIMITER;
   if (!limiter) return false;
   const { success } = await limiter.limit({ key: c.req.header("cf-connecting-ip") ?? "anon" });
@@ -19,7 +20,7 @@ async function overLimit(c: C): Promise<boolean> {
 }
 
 /** The free plan has 1,000 KV writes a day for the whole site: share writes may use at most this many. */
-async function overDailyCap(c: C): Promise<boolean> {
+export async function overDailyCap(c: C): Promise<boolean> {
   const cap = Number(c.env.SHARE_WRITES_PER_DAY ?? "100");
   return Number((await c.env.KV.get(counterKey())) ?? "0") >= cap;
 }
@@ -27,7 +28,7 @@ async function overDailyCap(c: C): Promise<boolean> {
  * Counts a share write that already happened. A failure here is swallowed: the share is stored, and answering 503
  * would leave an orphan nobody holds the key to. The cap is approximate anyway (KV is not atomic).
  */
-async function countWrite(c: C): Promise<void> {
+export async function countWrite(c: C): Promise<void> {
   try {
     const n = Number((await c.env.KV.get(counterKey())) ?? "0");
     await c.env.KV.put(counterKey(), String(n + 1), { expirationTtl: 2 * 24 * 60 * 60 });
@@ -46,7 +47,7 @@ async function readInput(c: C): Promise<Input | 400 | 413 | 415> {
   try { return parseShareInput(JSON.parse(new TextDecoder().decode(bytes))) ?? 400; } catch { return 400; }
 }
 
-const bearer = (c: C) => /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "")?.[1] ?? null;
+export const bearer = (c: C) => /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "")?.[1] ?? null;
 
 /** The stored share when the request's owner key matches it: "missing" (404) or "forbidden" (403) otherwise. */
 async function owned(c: C, id: string): Promise<StoredShare | "missing" | "forbidden"> {
@@ -106,6 +107,8 @@ export function shareRoutes() {
       const updatedAt = new Date().toISOString();
       await c.env.KV.put(shareKey(c.req.param("id")), JSON.stringify({ ...s, ...input, updatedAt }), { expirationTtl: YEAR });
       await countWrite(c);
+      // "Got it" (or Remove) took a record off the wishlist: its claim goes too. Not counted towards the cap.
+      try { await pruneClaims(c, c.req.param("id"), input.wishlist.map((a) => a.id)); } catch { /* next update */ }
       return c.json({ updatedAt });
     } catch {
       return c.json({ error: "unavailable" }, 503);
@@ -119,11 +122,13 @@ export function shareRoutes() {
       if (s === "missing") return c.json({ error: "not found" }, 404);
       if (s === "forbidden") return c.json({ error: "forbidden" }, 403);
       await c.env.KV.delete(shareKey(c.req.param("id")));
+      await c.env.KV.delete(claimsKey(c.req.param("id")));
       return c.body(null, 204);
     } catch {
       return c.json({ error: "unavailable" }, 503);
     }
   });
 
+  registerClaimRoutes(r);
   return r;
 }

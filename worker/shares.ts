@@ -35,9 +35,12 @@ export function sameHash(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** An album id on a shelf or wishlist: the shapes recordIdFromPath understands. */
+export const ALBUM_ID = /^(discogs|deezer|mb-rg):[A-Za-z0-9-]{1,64}$/;
+
 const short = (max: number) => z.string().max(max);
 const AlbumSchema = z.object({
-  id: z.string().regex(/^(discogs|deezer|mb-rg):[A-Za-z0-9-]{1,64}$/),
+  id: z.string().regex(ALBUM_ID),
   artist: short(300),
   title: short(300),
   year: z.number().int().nullable(),
