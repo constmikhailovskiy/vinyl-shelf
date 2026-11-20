@@ -16,7 +16,7 @@ import { AppRoutes } from "../../src/App";
 import { loadLiked, markGone, saveLiked } from "../../src/lib/sharedStore";
 
 const shelf = (name: string, n: number): PublicShare => ({
-  name, createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-19T00:00:00Z",
+  name, wishlist: [], createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-19T00:00:00Z",
   albums: Array.from({ length: n }, (_, i) => ({
     id: `discogs:${i + 1}`, artist: "A", title: `T${i}`, year: 2000, labels: [], catalogNos: [], format: "LP", discs: 1, dateAdded: null,
   })),

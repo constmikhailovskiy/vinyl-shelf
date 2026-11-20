@@ -128,6 +128,27 @@ describe("share API", () => {
     expect((await s.put(id, ownerKey, valid)).status).toBe(200);
   });
 
+  it("stores and returns the wishlist with the shelf", async () => {
+    const s = setup();
+    const wish = { ...album, id: "deezer:42", title: "Spooky", artist: "Lush" };
+    const { id } = (await (await s.post({ ...valid, wishlist: [wish] })).json()) as { id: string };
+    expect(((await (await s.get(id)).json()) as { wishlist: unknown[] }).wishlist).toEqual([wish]);
+  });
+
+  it("treats a body without wishlist as an empty one", async () => {
+    const s = setup();
+    const { id } = (await (await s.post(valid)).json()) as { id: string };
+    expect(((await (await s.get(id)).json()) as { wishlist: unknown[] }).wishlist).toEqual([]);
+  });
+
+  it("returns wishlist [] for a share stored before wishlists", async () => {
+    const s = setup();
+    await s.env.KV.put("share:OldShare01", JSON.stringify({ v: 1, name: "Old", albums: [album], createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z", keyHash: "h" }));
+    const body = (await (await s.get("OldShare01")).json()) as { wishlist: unknown[]; albums: unknown[] };
+    expect(body.wishlist).toEqual([]);
+    expect(body.albums).toHaveLength(1);
+  });
+
   it("accepts an empty shelf", async () => {
     const s = setup();
     expect((await s.post({ name: "Empty", albums: [] })).status).toBe(201);

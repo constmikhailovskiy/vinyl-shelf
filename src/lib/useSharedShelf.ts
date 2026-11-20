@@ -8,7 +8,8 @@ export type SharedStatus = "loading" | "ok" | "gone" | "missing" | "offline";
 // One fetch per shelf per page session: the shelf, its record pages and back again never refetch. A reload does.
 const session = new Map<string, PublicShare | null>();
 
-const fromLiked = (l: LikedShelf): PublicShare => ({ name: l.name, albums: l.albums, createdAt: l.savedAt, updatedAt: l.updatedAt });
+const fromLiked = (l: LikedShelf): PublicShare =>
+  ({ name: l.name, albums: l.albums, wishlist: [], createdAt: l.savedAt, updatedAt: l.updatedAt });
 
 /**
  * Someone's shared shelf, by link id. "gone": the link is unknown now but a liked copy exists (shown).

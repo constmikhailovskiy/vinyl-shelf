@@ -34,6 +34,11 @@ describe("share model", () => {
 
   it("accepts an empty shelf", () => expect(parseShareInput({ name: "x", albums: [] })).not.toBeNull());
 
+  it("treats a missing wishlist as empty and keeps a given one", () => {
+    expect(parseShareInput({ name: "x", albums: [] })!.wishlist).toEqual([]);
+    expect(parseShareInput({ name: "x", albums: [], wishlist: [album] })!.wishlist).toEqual([album]);
+  });
+
   it.each([
     ["a blank name", { name: "   ", albums: [] }],
     ["a 61-character name", { name: "n".repeat(61), albums: [] }],
@@ -46,12 +51,14 @@ describe("share model", () => {
     ["a 101-character label", { name: "x", albums: [{ ...album, labels: ["l".repeat(101)] }] }],
     ["201 discs", { name: "x", albums: [{ ...album, discs: 201 }] }],
     ["not an object", "nope"],
+    ["501 wishlist records", { name: "x", albums: [], wishlist: Array.from({ length: 501 }, (_, i) => ({ ...album, id: `deezer:${i}` })) }],
+    ["duplicate wishlist ids", { name: "x", albums: [], wishlist: [album, album] }],
   ])("rejects %s", (_, body) => expect(parseShareInput(body)).toBeNull());
 
   it("never exposes keyHash", () => {
     const pub = toPublic({ ...stored, keyHash: "h" });
     expect(pub).not.toHaveProperty("keyHash");
     expect(pub).not.toHaveProperty("v");
-    expect(pub).toEqual({ name: "Olena", albums: [album], createdAt: stored.createdAt, updatedAt: stored.updatedAt });
+    expect(pub).toEqual({ name: "Olena", albums: [album], wishlist: [], createdAt: stored.createdAt, updatedAt: stored.updatedAt });
   });
 });

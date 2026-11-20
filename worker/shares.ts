@@ -51,19 +51,26 @@ const AlbumSchema = z.object({
   deezerAlbumId: z.number().int().optional(),
 });
 
+const unique = (list: { id: string }[]) => new Set(list.map((a) => a.id)).size === list.length;
+
 const InputSchema = z.object({
   name: z.string().trim().min(1).max(60),
-  albums: z.array(AlbumSchema).max(5000).refine((list) => new Set(list.map((a) => a.id)).size === list.length),
+  albums: z.array(AlbumSchema).max(5000).refine(unique),
+  // Records the owner would love as presents. A body from before wishlists has none.
+  wishlist: z.array(AlbumSchema).max(500).refine(unique).default([]),
 });
 
+export interface ShareInput { name: string; albums: SharedAlbum[]; wishlist: SharedAlbum[] }
+
 /** What a create or update may contain. Unknown fields are dropped; anything off-limits gives null. */
-export function parseShareInput(body: unknown): { name: string; albums: SharedAlbum[] } | null {
+export function parseShareInput(body: unknown): ShareInput | null {
   const r = InputSchema.safeParse(body);
-  return r.success ? (r.data as { name: string; albums: SharedAlbum[] }) : null;
+  return r.success ? (r.data as ShareInput) : null;
 }
 
-export interface StoredShare extends PublicShare { v: 1; keyHash: string }
+/** As stored in KV. `wishlist` is missing on shares created before wishlists. */
+export interface StoredShare extends Omit<PublicShare, "wishlist"> { v: 1; keyHash: string; wishlist?: SharedAlbum[] }
 
 export function toPublic(s: StoredShare): PublicShare {
-  return { name: s.name, albums: s.albums, createdAt: s.createdAt, updatedAt: s.updatedAt };
+  return { name: s.name, albums: s.albums, wishlist: s.wishlist ?? [], createdAt: s.createdAt, updatedAt: s.updatedAt };
 }

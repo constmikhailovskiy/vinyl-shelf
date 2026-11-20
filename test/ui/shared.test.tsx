@@ -41,7 +41,7 @@ const heaven: Album = {
 const blue: Album = { ...heaven, id: "discogs:2", artist: "Joni Mitchell", title: "Blue", year: 1971, labels: ["Reprise"], discogsReleaseId: 2 };
 const paleSaints: Album = { ...heaven, id: "discogs:9", artist: "Pale Saints", title: "The Comforts of Madness", discogsReleaseId: 9 };
 const olena = (albums = [heaven, blue]): PublicShare =>
-  ({ name: "Olena", albums, createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-19T00:00:00Z" });
+  ({ name: "Olena", albums, wishlist: [], createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-19T00:00:00Z" });
 
 let n = 0;
 const freshId = () => `Shar${String(++n).padStart(6, "0")}`; // each test its own id: the page session cache is per id

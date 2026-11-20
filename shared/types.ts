@@ -63,4 +63,4 @@ export type SharedAlbum = Pick<Album, "id" | "artist" | "title" | "year" | "labe
   | "dateAdded" | "discogsReleaseId" | "mbReleaseGroupId" | "deezerAlbumId">;
 
 /** A shared shelf as viewers get it: never the owner key or its hash. */
-export interface PublicShare { name: string; albums: SharedAlbum[]; createdAt: string; updatedAt: string }
+export interface PublicShare { name: string; albums: SharedAlbum[]; wishlist: SharedAlbum[]; createdAt: string; updatedAt: string }

@@ -11,7 +11,7 @@ const album: Album = {
   dateAdded: "2024-01-01T00:00:00", discogsReleaseId: 1,
 };
 const share = (name: string, updatedAt = "2026-11-20T00:00:00Z"): PublicShare =>
-  ({ name, albums: [album], createdAt: "2026-11-01T00:00:00Z", updatedAt });
+  ({ name, albums: [album], wishlist: [], createdAt: "2026-11-01T00:00:00Z", updatedAt });
 const mine = { id: "AbCdEfGhIj", ownerKey: "k".repeat(43), name: "Me", createdAt: "2026-11-20T00:00:00Z", updatedAt: "2026-11-20T00:00:00Z" };
 
 let calls: { url: string; init?: RequestInit }[] = [];
