@@ -122,6 +122,14 @@ describe("RecordView on a phone", () => {
     expect(sleeve).toHaveTextContent("4AD · 1990");
   });
 
+  it("puts the title right under the sleeve, before the details", () => {
+    renderRecord(heaven, [heaven], undefined, cover);
+    const title = screen.getByRole("heading", { name: "Heaven Or Las Vegas" });
+    const details = screen.getByText("Cat. no.");
+    expect(screen.getByTestId("sleeve").compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("uses a colour tile as the sleeve when there is no cover", () => {
     renderRecord(heaven);
     expect(within(screen.getByTestId("sleeve")).queryByRole("img")).toBeNull();

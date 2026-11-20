@@ -228,14 +228,15 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { .crate-rec { transition: none; } }
 
 /* Sleeve (phone record page): the cover rises into place, then the vinyl slides out of it. */
-.sleeve-wrap { position: relative; height: 322px; margin-top: 4px; }
-.sleeve-img { position: absolute; left: 0; top: 0; width: 290px; max-width: calc(100% - 60px); aspect-ratio: 1; height: auto;
+.sleeve-wrap { position: relative; width: 100%; max-width: 480px; aspect-ratio: 100 / 62; margin-top: 4px; }
+/* Sizes in % of the row, so the vinyl's coloured label clears the sleeve on any phone. */
+.sleeve-img { position: absolute; left: 0; top: 0; width: 58%; aspect-ratio: 1; height: auto;
   object-fit: cover; display: flex; box-shadow: 14px 0 30px rgba(0,0,0,.55);
   transform-origin: 0 0; animation: sleeveIn .55s cubic-bezier(.2,.7,.2,1) both; }
-.vinyl { position: absolute; left: 116px; top: 20px; width: 250px; height: 250px; max-width: calc(100% - 116px);
+.vinyl { position: absolute; left: 42%; top: 4%; width: 58%; height: auto; aspect-ratio: 1;
   transform: rotate(18deg); animation: discOut .8s cubic-bezier(.2,.7,.2,1) .28s both; }
 @keyframes sleeveIn { from { transform: translate(14px, 108px) scale(1.138); } to { transform: none; } }
-@keyframes discOut { from { transform: translateX(-130px) rotate(-140deg); } to { transform: translateX(0) rotate(18deg); } }
+@keyframes discOut { from { opacity: 0; transform: translateX(-70%) rotate(-140deg); } 20% { opacity: 1; } to { opacity: 1; transform: translateX(0) rotate(18deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) {
   .record-title { animation: rise .45s ease .4s both; }
@@ -260,3 +261,41 @@ button { font: inherit; color: inherit; }
 .spine-row-track .spine[data-out="true"] .spine-cover { width: 176px; height: 176px; opacity: 1; }
 .spine-caption { position: absolute; left: 0; bottom: 196px; width: 176px; font-size: 10px; letter-spacing: .06em;
   text-transform: uppercase; color: var(--accent); }
+
+/* Phone layouts (≤ 640 px): desktop above this width is untouched. */
+@media (max-width: 640px) {
+  .toolbar { gap: 12px; }
+  .toolbar-title h1 { font-size: 30px; }
+  .toolbar-controls { width: 100%; flex-direction: column; align-items: stretch; gap: 12px; }
+  .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; font-size: 14px; }
+  .segmented button { min-height: 38px; }
+  .pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill { flex: none; min-height: 36px; }
+  .find { width: 100%; min-height: 44px; }
+  .find input { flex: 1; width: auto; min-width: 0; font-size: 16px; }
+
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cell { padding: 10px 8px 14px; gap: 8px; }
+  .cell-meta { font-size: 12px; }
+  .cell-cat { display: none; }
+  .group-head h2 { font-size: 22px; }
+
+  .record-side { border-right: 0; }
+  /* ".page main { flex: 1 }" would otherwise squeeze the title and facts column to 0 px beside the details. */
+  .record > .record-main { flex-basis: 100%; }
+  .record-title h1 { font-size: 36px; }
+  .recs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fact { grid-template-columns: 36px minmax(0, 1fr); font-size: 16px; }
+
+  .hero { padding-top: 32px; }
+  .hero h1 { flex-wrap: nowrap; font-size: clamp(40px, 12.5vw, 56px); }
+  .hero h1 svg { width: 0.7em !important; height: 0.7em !important; }
+  .row { min-height: 72px; font-size: 24px; }
+  .steps { grid-template-columns: 1fr; }
+  .steps > div { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; padding: 10px var(--gutter); border-right: 0; border-bottom: 1px solid var(--rule); }
+  .steps > div > :last-child { flex-basis: 100%; padding-left: 28px; }
+}
+@media (max-width: 640px) {
+  .record-side .record-title { padding: 4px 0 6px; border-bottom: 0; }
+}

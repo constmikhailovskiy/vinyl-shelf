@@ -91,11 +91,20 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
     navigate("/shelf");
   }
 
+  const title = (
+    <div className="record-title">
+      <span className="muted">{album.artist}</span>
+      <h1>{album.title}</h1>
+    </div>
+  );
+
   return (
     <div className="record">
       <aside className="record-side">
         <Link to="/shelf" className="back">{isPhone && readPhoneView() === "crate" ? "← Crate" : "← Back to shelf"}</Link>
-        {isPhone ? <Sleeve album={album} cover={cover} /> : cover?.url ? <img className="record-cover" src={cover.url} alt={`${album.title} by ${album.artist}`} />
+        {/* On a phone the title sits right under the sleeve; on desktop it heads the right column. */}
+        {isPhone && <><Sleeve album={album} cover={cover} />{title}</>}
+        {isPhone ? null : cover?.url ? <img className="record-cover" src={cover.url} alt={`${album.title} by ${album.artist}`} />
           : <div className="record-cover placeholder" style={{ background: tone.color, color: tone.ink }}><span>{album.title}</span></div>}
         <dl className="facts-list">
           {rows.filter(([, v]) => v).map(([k, v, mono]) => (
@@ -106,10 +115,7 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
       </aside>
 
       <main className="record-main">
-        <div className="record-title">
-          <span className="muted">{album.artist}</span>
-          <h1>{album.title}</h1>
-        </div>
+        {!isPhone && title}
 
         {facts && facts.status !== "empty" && (
           <section>

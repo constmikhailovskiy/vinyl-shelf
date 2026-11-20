@@ -81,7 +81,8 @@ export function CrateView({ groups, covers }: { groups: Group[]; covers: Record<
               key={a.id}
               data-slot={s.offset}
               className="crate-rec"
-              style={{ left: s.left, top: s.top, width: s.width, height: s.width, opacity: s.opacity,
+              // Centred on the box's real middle, so a phone narrower than 390 px keeps the stack centred.
+              style={{ left: `calc(50% - ${s.width / 2}px)`, top: s.top, width: s.width, height: s.width, opacity: s.opacity,
                 filter: `brightness(${s.dim})`, zIndex: s.z }}
             >
               {cover?.url
