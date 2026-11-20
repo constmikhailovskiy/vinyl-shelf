@@ -313,3 +313,15 @@ button { font: inherit; color: inherit; }
 /* A warped record rises and falls once per turn. */
 @keyframes warp { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-1.5px); } 75% { transform: translateY(1px); } }
 @media (prefers-reduced-motion: reduce) { .spin-disc, .spin-disc svg { animation: none; } }
+
+/* Shared bar: on top of someone else's shelf. */
+.shared-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px;
+  padding: 14px var(--gutter); background: var(--card); border-bottom: 1px solid var(--rule); }
+.shared-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.shared-name { font-size: 18px; font-weight: 500; }
+.shared-who .mono { font-size: 12px; }
+.shared-gone { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.shared-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.pill-btn { min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); border-radius: 999px; background: transparent; cursor: pointer; font-size: 14px; }
+.pill-btn.on { background: var(--accent); color: var(--on-accent); }
+.shared-back { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; text-decoration: none; }

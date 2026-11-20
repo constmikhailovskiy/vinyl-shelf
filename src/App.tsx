@@ -2,17 +2,28 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Landing } from "./components/Landing";
 import { ShelfPage } from "./components/Shelf";
 import { RecordPage } from "./components/RecordPage";
+import { SharedRecordPage } from "./components/SharedRecordPage";
+import { SharedShelfPage } from "./components/SharedShelfPage";
 import "./theme.css";
+
+/** The route table, without a router: the app wraps it in BrowserRouter, tests in MemoryRouter. */
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/shelf" element={<ShelfPage />} />
+      <Route path="/r/:id" element={<RecordPage />} />
+      <Route path="/s/:id" element={<SharedShelfPage />} />
+      <Route path="/s/:id/r/:recordId" element={<SharedRecordPage />} />
+      <Route path="*" element={<Landing />} />
+    </Routes>
+  );
+}
 
 export function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/shelf" element={<ShelfPage />} />
-        <Route path="/r/:id" element={<RecordPage />} />
-        <Route path="*" element={<Landing />} />
-      </Routes>
+      <AppRoutes />
     </BrowserRouter>
   );
 }
