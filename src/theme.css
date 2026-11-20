@@ -402,3 +402,13 @@ button { font: inherit; color: inherit; }
   .film-credit { position: static; order: 99; max-width: none; margin: 0; padding: 14px var(--gutter) 22px;
     text-align: left; font-size: 10px; opacity: .55; }
 }
+
+/* Start from scratch: a button row that looks like the link rows, and its inline confirmation. */
+button.row { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: transparent; color: inherit; font: inherit;
+  font-size: clamp(26px, 2.8vw, 40px); text-align: left; }
+button.row.secondary { color: var(--muted); }
+.row-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+  padding: 16px var(--gutter); border-bottom: 1px solid var(--rule); background: var(--card); }
+.row-confirm p { margin: 0; font-size: 16px; }
+.row-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) { button.row { font-size: 24px; } }

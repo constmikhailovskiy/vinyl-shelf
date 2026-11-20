@@ -51,6 +51,29 @@ describe("Landing", () => {
     expect(await screen.findByRole("link", { name: "Open your shelf (3 records)" })).toBeInTheDocument();
   });
 
+  it("asks before starting from scratch when a shelf exists, then empties it and opens search", async () => {
+    store.shelf = [1, 2, 3].map((i) => ({ id: `discogs:${i}` }) as Album);
+    renderLanding();
+    await screen.findByRole("link", { name: "Open your shelf (3 records)" });
+    await userEvent.click(screen.getByRole("button", { name: /Start from scratch/ }));
+    expect(screen.getByText("This removes your 3 records from this browser.")).toBeInTheDocument();
+    expect(store.saved).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Yes, start over" }));
+    expect(await screen.findByText("shelf page")).toBeInTheDocument();
+    expect(store.saved).toEqual([]);
+  });
+
+  it("keeps the shelf when starting over is cancelled", async () => {
+    store.shelf = [1, 2].map((i) => ({ id: `discogs:${i}` }) as Album);
+    renderLanding();
+    await screen.findByRole("link", { name: "Open your shelf (2 records)" });
+    await userEvent.click(screen.getByRole("button", { name: /Start from scratch/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Keep my shelf" }));
+    expect(screen.queryByText(/This removes your/)).toBeNull();
+    expect(store.saved).toBeNull();
+    expect(screen.getByRole("link", { name: "Open your shelf (2 records)" })).toBeInTheDocument();
+  });
+
   it("shows the headline and both ways in", () => {
     renderLanding();
     expect(screen.getByRole("heading", { name: "Your records" })).toBeInTheDocument();

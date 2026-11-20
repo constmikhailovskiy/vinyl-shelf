@@ -13,6 +13,7 @@ export function Landing() {
   const [count, setCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [confirmFresh, setConfirmFresh] = useState(false);
 
   useEffect(() => {
     loadShelf().then((s) => setCount(s.length)).catch(() => setCount(0));
@@ -28,6 +29,13 @@ export function Landing() {
     setError(null);
     await saveShelf(mergeAlbums(await loadShelf(), result.albums));
     navigate("/shelf");
+  }
+
+  /** Start over: the shelf in this browser is emptied (after asking), then search opens to add the first record. */
+  async function startFresh() {
+    await saveShelf([]);
+    try { sessionStorage.removeItem("vs:crate"); sessionStorage.removeItem("vs:scroll"); } catch { /* storage blocked */ }
+    navigate("/shelf?add=1");
   }
 
   function onDrop(e: DragEvent) {
@@ -72,10 +80,26 @@ export function Landing() {
         onChange={(e) => void importFile(e.target.files?.[0])}
       />
       {error && <p className="row-error" role="alert">{error}</p>}
-      <Link to="/shelf?add=1" className="row secondary">
-        <span>Start from scratch</span>
-        <span className="row-tag">Search</span>
-      </Link>
+      {count === 0 ? (
+        <Link to="/shelf?add=1" className="row secondary">
+          <span>Start from scratch</span>
+          <span className="row-tag">Search</span>
+        </Link>
+      ) : (
+        <button type="button" className="row secondary" aria-expanded={confirmFresh} onClick={() => setConfirmFresh((v) => !v)}>
+          <span>Start from scratch</span>
+          <span className="row-tag">Search</span>
+        </button>
+      )}
+      {confirmFresh && count > 0 && (
+        <div className="row-confirm" role="group" aria-label="Start from scratch">
+          <p>{`This removes your ${count} record${count === 1 ? "" : "s"} from this browser.`}</p>
+          <div className="row-confirm-actions">
+            <button type="button" className="pill-btn on" onClick={() => void startFresh()}>Yes, start over</button>
+            <button type="button" className="ghost" onClick={() => setConfirmFresh(false)}>Keep my shelf</button>
+          </div>
+        </div>
+      )}
 
       <div className="steps">
         <div><span className="mono muted">01</span><span>Export from Discogs</span><span className="muted">Collection → Export → Download.</span></div>
