@@ -439,3 +439,7 @@ button.row.secondary { color: var(--muted); }
 .wish-grid { list-style: none; margin: 0; padding: 0; }
 .wish-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .wish-note { margin: 0; font-size: 12px; color: var(--accent); }
+.add-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.wish-btn { min-height: 36px; font-size: 13px; }
+.rec-wish { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.rec-wished, .rec-nomatch { font-size: 12px; }

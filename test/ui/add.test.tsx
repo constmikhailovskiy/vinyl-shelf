@@ -11,14 +11,19 @@ import type { Album } from "../../shared/types";
 const parsed = parseDiscogsCsv(readFileSync("test/fixtures/collection.csv", "utf8"));
 const albums = "albums" in parsed ? parsed.albums : [];
 
+const dz = (artist: string, title: string, id: string) => dzAlbum(artist, title, id);
 const dzAlbum = (artist: string, title: string, id: string): Album => ({
   id: `deezer:${id}`, artist, title, year: 1992, labels: [], catalogNos: [], format: "Album", discs: 1, dateAdded: null, deezerAlbumId: Number(id.replace(/\D/g, "")) || 1,
 });
 
-function renderShelf(searchAlbums: (q: string) => Promise<Album[]>, onAdd = vi.fn(async (_a: Album) => {})) {
+function renderShelf(
+  searchAlbums: (q: string) => Promise<Album[]>,
+  onAdd = vi.fn(async (_a: Album) => {}),
+  wish?: { has(a: { artist: string; title: string }): boolean; addAlbum(a: Album): Promise<unknown> },
+) {
   render(
     <MemoryRouter>
-      <ShelfView albums={albums} covers={{}} resolved={150} searchAlbums={searchAlbums} onAdd={onAdd} />
+      <ShelfView albums={albums} covers={{}} resolved={150} searchAlbums={searchAlbums} onAdd={onAdd} wish={wish} />
     </MemoryRouter>,
   );
   return onAdd;
@@ -54,6 +59,26 @@ describe("find or add a record", () => {
     await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "heaven or");
     await userEvent.click(await screen.findByText("Heaven or Las Vegas"));
     expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it("Add to wishlist saves the record and shows Wished ✓; a row click still adds to the shelf", async () => {
+    const wished = new Set<string>();
+    const wish = { has: (a: { title: string }) => wished.has(a.title), addAlbum: vi.fn(async (a: Album) => { wished.add(a.title); }) };
+    const onAdd = renderShelf(async () => [dz("Lush", "Spooky", "rg-1")], undefined, wish);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
+    await userEvent.click(await screen.findByRole("button", { name: "Add Spooky by Lush to wishlist" }));
+    expect(wish.addAlbum).toHaveBeenCalledWith(expect.objectContaining({ title: "Spooky" }));
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(await screen.findByText("Wished ✓")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Spooky"));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no wishlist button without a wish handler (empty shelf)", async () => {
+    renderShelf(async () => [dz("Lush", "Spooky", "rg-1")]);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
+    await screen.findByRole("button", { name: "Add Spooky by Lush to shelf" });
+    expect(screen.queryByRole("button", { name: /to wishlist/ })).toBeNull();
   });
 
   it("marks results you already own", async () => {

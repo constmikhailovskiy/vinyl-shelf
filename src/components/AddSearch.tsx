@@ -7,16 +7,20 @@ export interface AddSearchProps {
   owned: Album[];
   searchAlbums(q: string): Promise<Album[]>;
   onAdd(a: Album): Promise<void>;
+  /** Present when the shelf has a record: each result can also go on the wishlist. */
+  wish?: { has(a: { artist: string; title: string }): boolean; addAlbum(a: Album): Promise<unknown> };
 }
 
 // Deezer reads quotes and colons as search syntax; keep the visitor's text plain.
 const plain = (q: string) => q.replace(/[":]/g, " ").trim();
 
 /** "Add to shelf" results from Deezer for the text typed in the shelf search. */
-export function AddSearch({ query, owned, searchAlbums, onAdd }: AddSearchProps) {
+export function AddSearch({ query, owned, searchAlbums, onAdd, wish }: AddSearchProps) {
   const [results, setResults] = useState<Album[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [added, setAdded] = useState<Set<string>>(new Set());
+  // Wished from this list: shown at once, without waiting for the wishlist to reload.
+  const [wishedHere, setWishedHere] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const q = plain(query);
@@ -58,14 +62,28 @@ export function AddSearch({ query, owned, searchAlbums, onAdd }: AddSearchProps)
             {own ? (
               <span className="mono muted add-owned">On your shelf</span>
             ) : (
-              <button
-                type="button"
-                className="ghost"
-                aria-label={`Add ${a.title} by ${a.artist} to shelf`}
-                onClick={() => void add()}
-              >
-                Add
-              </button>
+              <div className="add-actions">
+                {wish && (wish.has(a) || wishedHere.has(a.id) ? (
+                  <span className="mono muted add-owned">Wished ✓</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="ghost wish-btn"
+                    aria-label={`Add ${a.title} by ${a.artist} to wishlist`}
+                    onClick={async () => { await wish.addAlbum(a); setWishedHere((s) => new Set(s).add(a.id)); }}
+                  >
+                    Add to wishlist
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="ghost"
+                  aria-label={`Add ${a.title} by ${a.artist} to shelf`}
+                  onClick={() => void add()}
+                >
+                  Add
+                </button>
+              </div>
             )}
           </div>
         );

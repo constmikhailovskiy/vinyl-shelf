@@ -5,6 +5,7 @@ import { recordIdFromPath } from "../lib/paths";
 import { loadShelf } from "../lib/store";
 import { useSharedCovers } from "../lib/useSharedCovers";
 import { useSharedShelf } from "../lib/useSharedShelf";
+import { useWishActions } from "../lib/useWishActions";
 import { Footer, Header } from "./Header";
 import { RecordView } from "./RecordView";
 import { Spinner } from "./Spinner";
@@ -13,6 +14,8 @@ import { Spinner } from "./Spinner";
 export function SharedRecordPage() {
   const { id = "", recordId = "" } = useParams();
   const { status, shelf } = useSharedShelf(id);
+  // "＋ Wish" here adds to *your* wishlist, and only if you keep a shelf of your own.
+  const wish = useWishActions();
   const album = shelf?.albums.find((a) => a.id === recordIdFromPath(recordId));
   const covers = useSharedCovers(album ? [album] : []);
   // The viewer's own shelf, read once and never written: only for "Not on your shelf yet".
@@ -27,7 +30,7 @@ export function SharedRecordPage() {
       {status === "missing" && <p className="empty">This shelf isn't shared any more.</p>}
       {status === "offline" && !shelf && <p className="empty">Couldn't load this shelf right now.</p>}
       {shelf && (album ? (
-        <RecordView album={album} cover={covers[album.id]} shelf={mine} backTo={back} backLabel={`← ${shelf.name}`} />
+        <RecordView album={album} cover={covers[album.id]} shelf={mine} backTo={back} backLabel={`← ${shelf.name}`} wish={wish.enabled ? wish : undefined} />
       ) : (
         <div className="empty">
           <p>This record isn't on this shelf.</p>

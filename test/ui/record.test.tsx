@@ -122,6 +122,40 @@ describe("RecordView", () => {
     vi.unstubAllGlobals();
   });
 
+  it("＋ Wish adds a suggestion on tap and shows Wished ✓", async () => {
+    api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
+    const wished = new Set<string>();
+    const wish = { has: (r: { title: string }) => wished.has(r.title), addRec: vi.fn(async (r: Rec) => { wished.add(r.title); return "added" as const; }) };
+    render(
+      <MemoryRouter initialEntries={["/r/x"]}>
+        <Routes><Route path="/r/x" element={<RecordView album={heaven} cover={undefined} shelf={[heaven]} wish={wish} />} /></Routes>
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Wish for Spooky by Lush" }));
+    expect(wish.addRec).toHaveBeenCalledWith(expect.objectContaining({ title: "Spooky" }));
+    expect(await screen.findByText("Wished ✓")).toBeInTheDocument();
+  });
+
+  it("＋ Wish with no Deezer match says so and keeps the button", async () => {
+    api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
+    const wish = { has: () => false, addRec: vi.fn(async () => "nomatch" as const) };
+    render(
+      <MemoryRouter initialEntries={["/r/x"]}>
+        <Routes><Route path="/r/x" element={<RecordView album={heaven} cover={undefined} shelf={[heaven]} wish={wish} />} /></Routes>
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Wish for Spooky by Lush" }));
+    expect(await screen.findByText("Couldn't find this one to wish for")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wish for Spooky by Lush" })).toBeEnabled();
+  });
+
+  it("shows no ＋ Wish without a wish handler", async () => {
+    api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
+    renderRecord(heaven);
+    await screen.findByText("Spooky");
+    expect(screen.queryByRole("button", { name: /Wish for/ })).toBeNull();
+  });
+
   it("shows recommendations as plain cards, not links", async () => {
     api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
     renderRecord(heaven);

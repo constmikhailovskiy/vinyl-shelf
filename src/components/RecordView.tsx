@@ -17,8 +17,14 @@ const QUIET: Record<"capped" | "error", string> = {
   error: "Couldn't load this right now.",
 };
 
-function RecCard({ rec }: { rec: Rec }) {
+export interface WishForRecs {
+  has(r: { artist: string; title: string }): boolean;
+  addRec(r: Rec): Promise<"added" | "nomatch">;
+}
+
+function RecCard({ rec, wish }: { rec: Rec; wish?: WishForRecs | undefined }) {
   const [img, setImg] = useState<string | null>(null);
+  const [wishState, setWishState] = useState<"idle" | "busy" | "nomatch">("idle");
   useEffect(() => {
     let live = true;
     fetchCover(rec.artist, rec.title)
@@ -27,6 +33,13 @@ function RecCard({ rec }: { rec: Rec }) {
     return () => { live = false; };
   }, [rec.artist, rec.title, rec.image]);
   const tone = colorFromString(rec.artist);
+
+  async function wishIt() {
+    if (!wish) return;
+    setWishState("busy");
+    try { setWishState((await wish.addRec(rec)) === "nomatch" ? "nomatch" : "idle"); } catch { setWishState("nomatch"); }
+  }
+
   return (
     // Not a link for now: no outside page to send people to yet.
     <div className="rec">
@@ -34,6 +47,17 @@ function RecCard({ rec }: { rec: Rec }) {
         : <div className="placeholder" aria-hidden="true" style={{ background: tone.color }} />}
       <span className="rec-name"><span className="cell-artist">{rec.artist}</span><i>{rec.title}</i></span>
       <span className="muted rec-why">{rec.why}</span>
+      {wish && (wish.has(rec) ? (
+        <span className="mono muted rec-wished">Wished ✓</span>
+      ) : (
+        <span className="rec-wish">
+          <button type="button" className="ghost wish-btn" aria-label={`Wish for ${rec.title} by ${rec.artist}`}
+            disabled={wishState === "busy"} onClick={() => void wishIt()}>
+            ＋ Wish
+          </button>
+          {wishState === "nomatch" && <span className="muted rec-nomatch">Couldn't find this one to wish for</span>}
+        </span>
+      ))}
     </div>
   );
 }
@@ -47,9 +71,11 @@ export interface RecordViewProps {
   /** Where the back link and Escape go; your shelf by default. */
   backTo?: string;
   backLabel?: string;
+  /** "＋ Wish" on suggestions; absent when the viewer has no shelf of their own. */
+  wish?: WishForRecs | undefined;
 }
 
-export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", backLabel }: RecordViewProps) {
+export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", backLabel, wish }: RecordViewProps) {
   const navigate = useNavigate();
   const isPhone = useIsPhone();
   const [details, setDetails] = useState<Section<Details> | null>(null);
@@ -160,7 +186,7 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
               <span className="muted">From related artists on Deezer, ranked by Claude</span>
             </div>
             {shown.length > 0 ? (
-              <div className="recs">{shown.map((r) => <RecCard key={`${r.artist}|${r.title}`} rec={r} />)}</div>
+              <div className="recs">{shown.map((r) => <RecCard key={`${r.artist}|${r.title}`} rec={r} wish={wish} />)}</div>
             ) : (
               <p className="quiet">{recs.status === "capped" ? "Recommendations are resting until tomorrow." : QUIET.error}</p>
             )}

@@ -14,6 +14,7 @@ import { SortPills } from "./SortPills";
 import { SpinesView } from "./SpinesView";
 
 import { useIsPhone } from "../lib/useIsPhone";
+import { useWishActions } from "../lib/useWishActions";
 import { readPhoneView, readPref, writePref } from "../lib/prefs";
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 
@@ -32,6 +33,8 @@ export interface ShelfViewProps {
   paths?: ShelfPaths;
   /** The shelf's heading; "Shelf" for your own. */
   title?: string;
+  /** Wish actions for search results (present only when your shelf has a record). */
+  wish?: { has(a: { artist: string; title: string }): boolean; addAlbum(a: Album): Promise<unknown> };
   /** Extra controls next to the heading, such as the Share button on your own shelf. */
   actions?: ReactNode;
 }
@@ -39,7 +42,7 @@ export interface ShelfViewProps {
 const folded = (q: string) => albumKey("", q).slice(1);
 
 export function ShelfView({
-  albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf", actions,
+  albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf", actions, wish,
 }: ShelfViewProps) {
   const [query, setQuery] = useState("");
   // The search opens across the toolbar while it has focus or holds a query; the view switch and pills step aside.
@@ -105,7 +108,7 @@ export function ShelfView({
           </div>
         </div>
       </div>
-      {!readOnly && searchAlbums && onAdd && <AddSearch query={query} owned={albums} searchAlbums={searchAlbums} onAdd={onAdd} />}
+      {!readOnly && searchAlbums && onAdd && <AddSearch query={query} owned={albums} searchAlbums={searchAlbums} onAdd={onAdd} wish={wish} />}
       {albums.length === 0 ? (
         <p className="empty">{readOnly ? "This shelf is empty." : "Your shelf is empty. Import a Discogs CSV on the start page, or search above to add records one by one."}</p>
       ) : shown.length === 0 ? (
@@ -123,6 +126,7 @@ export function ShelfView({
 
 export function ShelfPage() {
   const shelf = useShelf();
+  const wishActions = useWishActions();
   const adding = useLocation().search.includes("add=1");
   // Come back from a record to the same place on the shelf.
   useEffect(() => {
@@ -144,6 +148,7 @@ export function ShelfPage() {
             onAdd={shelf.add}
             autoFocusSearch={adding}
             actions={<SharePanel albums={shelf.albums} />}
+            wish={wishActions.enabled && shelf.albums.length > 0 ? wishActions : undefined}
           />
         )}
       </main>
