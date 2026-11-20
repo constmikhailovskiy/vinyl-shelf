@@ -11,7 +11,10 @@ import { Footer, Header } from "./Header";
 import { SortPills } from "./SortPills";
 import { SpinesView } from "./SpinesView";
 
-type View = "spines" | "grid";
+import { useIsPhone } from "../lib/useIsPhone";
+
+export type View = "spines" | "grid" | "crate";
+type DeskView = Exclude<View, "crate">;
 
 function readPref<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
@@ -38,7 +41,11 @@ const folded = (q: string) => albumKey("", q).slice(1);
 
 export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false }: ShelfViewProps) {
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<View>(() => readPref("vs:view", ["spines", "grid"] as const, "spines"));
+  const isPhone = useIsPhone();
+  // A phone and a desktop each remember their own view, so one never changes the other.
+  const [deskView, setDeskView] = useState<DeskView>(() => readPref("vs:view", ["spines", "grid"] as const, "spines"));
+  const [phoneView, setPhoneView] = useState<View>(() => readPref("vs:view:phone", ["crate", "spines", "grid"] as const, "crate"));
+  const view: View = isPhone ? phoneView : deskView;
   const [sort, setSort] = useState<SortKey>(() => readPref("vs:sort", ["label", "artist", "year", "added"] as const, "label"));
   const shown = useMemo(() => {
     const q = folded(query);
@@ -46,7 +53,10 @@ export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoF
   }, [albums, query]);
   const groups = useMemo(() => groupAlbums(shown, sort), [shown, sort]);
 
-  const pick = (v: View) => { setView(v); writePref("vs:view", v); };
+  const pick = (v: View) => {
+    if (isPhone) { setPhoneView(v); writePref("vs:view:phone", v); }
+    else if (v !== "crate") { setDeskView(v); writePref("vs:view", v); }
+  };
   const sortBy = (k: SortKey) => { setSort(k); writePref("vs:sort", k); };
 
   return (
@@ -63,6 +73,7 @@ export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoF
           <div className="segmented" role="group" aria-label="View">
             <button type="button" aria-pressed={view === "spines"} onClick={() => pick("spines")}>Spines</button>
             <button type="button" aria-pressed={view === "grid"} onClick={() => pick("grid")}>Grid</button>
+            {isPhone && <button type="button" aria-pressed={view === "crate"} onClick={() => pick("crate")}>Crate</button>}
           </div>
           <SortPills value={sort} onChange={sortBy} />
           <label className="find">
@@ -85,6 +96,8 @@ export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoF
         <p className="empty">Your shelf is empty. Import a Discogs CSV on the start page, or search above to add records one by one.</p>
       ) : shown.length === 0 ? (
         <p className="empty">No records on your shelf match “{query}”.</p>
+      ) : view === "crate" ? (
+        <div data-testid="crate-view" />
       ) : view === "spines" ? (
         <SpinesView groups={groups} sort={sort} covers={covers} />
       ) : (
