@@ -7,6 +7,8 @@ export interface MyShare { id: string; ownerKey: string; name: string; createdAt
 /** A shelf someone shared with us, saved with its last copy so it still opens when the link is gone. */
 export interface LikedShelf {
   id: string; name: string; count: number; updatedAt: string; savedAt: string; albums: SharedAlbum[]; gone?: true;
+  /** Older saved copies have none. */
+  wishlist?: SharedAlbum[];
 }
 
 const MY_SHARE = "myShare";
@@ -18,7 +20,7 @@ export const clearMyShare = () => del(MY_SHARE);
 
 const readLiked = async () => (await get<LikedShelf[]>(LIKED)) ?? [];
 const fromShare = (id: string, s: PublicShare, savedAt: string): LikedShelf =>
-  ({ id, name: s.name, count: s.albums.length, updatedAt: s.updatedAt, savedAt, albums: s.albums });
+  ({ id, name: s.name, count: s.albums.length, updatedAt: s.updatedAt, savedAt, albums: s.albums, wishlist: s.wishlist ?? [] });
 
 /** Newest saved first. */
 export async function loadLiked(): Promise<LikedShelf[]> {

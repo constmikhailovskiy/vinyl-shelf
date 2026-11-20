@@ -63,7 +63,7 @@ describe("SharePanel", () => {
     finish({ id: ID, ownerKey: "key" });
     expect(await screen.findByDisplayValue(`${location.origin}/s/${ID}`)).toBeInTheDocument();
     expect(sh.create).toHaveBeenCalledTimes(1);
-    expect(sh.create).toHaveBeenCalledWith("My shelf", [album]);
+    expect(sh.create).toHaveBeenCalledWith("My shelf", [album], []);
     expect(await loadMyShare()).toMatchObject({ id: ID, ownerKey: "key", name: "My shelf" });
     expect(screen.getByRole("button", { name: "Share your shelf" })).toBeInTheDocument();
     expect(screen.getByText("Your shelf is shared. Anyone with the link can see it.")).toBeInTheDocument();
@@ -84,7 +84,7 @@ describe("SharePanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Share your shelf" }));
     expect(screen.getByText(/Expires 1 Nov 2027/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Update shared shelf" }));
-    expect(sh.update).toHaveBeenCalledWith(ID, "key", "Konstie", [album]);
+    expect(sh.update).toHaveBeenCalledWith(ID, "key", "Konstie", [album], []);
     expect(await screen.findByText(/Expires 20 Nov 2027/)).toBeInTheDocument();
     expect((await loadMyShare())!.updatedAt).toBe("2026-11-20T00:00:00Z");
   });
@@ -153,7 +153,7 @@ describe("owner's own link", () => {
     const button = await screen.findByRole("button", { name: "Update shared shelf" });
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
-    expect(sh.update).toHaveBeenCalledWith(ID, "key", "Konstie", [album]);
+    expect(sh.update).toHaveBeenCalledWith(ID, "key", "Konstie", [album], []);
   });
 
   it("owner note: an empty or unreadable shelf is never uploaded", async () => {

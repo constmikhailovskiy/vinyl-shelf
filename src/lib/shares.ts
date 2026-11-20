@@ -36,14 +36,15 @@ async function call<T>(url: string, init: RequestInit): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-export const createShare = (name: string, albums: Album[]) =>
-  call<{ id: string; ownerKey: string }>("/api/shares", {
-    method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ name, albums: albums.map(toSharedAlbum) }),
-  });
+const body = (name: string, albums: Album[], wishlist: Album[]) =>
+  JSON.stringify({ name, albums: albums.map(toSharedAlbum), wishlist: wishlist.map(toSharedAlbum) });
 
-export const updateShare = (id: string, ownerKey: string, name: string, albums: Album[]) =>
+export const createShare = (name: string, albums: Album[], wishlist: Album[]) =>
+  call<{ id: string; ownerKey: string }>("/api/shares", { method: "POST", headers: JSON_HEADERS, body: body(name, albums, wishlist) });
+
+export const updateShare = (id: string, ownerKey: string, name: string, albums: Album[], wishlist: Album[]) =>
   call<{ updatedAt: string }>(`/api/shares/${id}`, {
-    method: "PUT", headers: { ...JSON_HEADERS, ...auth(ownerKey) }, body: JSON.stringify({ name, albums: albums.map(toSharedAlbum) }),
+    method: "PUT", headers: { ...JSON_HEADERS, ...auth(ownerKey) }, body: body(name, albums, wishlist),
   });
 
 export const deleteShare = (id: string, ownerKey: string) =>

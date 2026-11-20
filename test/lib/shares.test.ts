@@ -26,14 +26,16 @@ afterEach(() => vi.unstubAllGlobals());
 describe("share client", () => {
   it("creates a share with the shelf's albums", async () => {
     stubFetch(() => new Response(JSON.stringify({ id: "AbCdEfGhIj", ownerKey: "key" }), { status: 201 }));
-    expect(await createShare("Me", [album])).toEqual({ id: "AbCdEfGhIj", ownerKey: "key" });
+    const wish = { ...album, id: "deezer:9", wishedAt: "2026-11-21T00:00:00Z" };
+    expect(await createShare("Me", [album], [wish])).toEqual({ id: "AbCdEfGhIj", ownerKey: "key" });
     expect(calls[0]!.url).toBe("/api/shares");
-    expect(JSON.parse(String(calls[0]!.init!.body))).toEqual({ name: "Me", albums: [album] });
+    // The wishlist travels without the local wishedAt.
+    expect(JSON.parse(String(calls[0]!.init!.body))).toEqual({ name: "Me", albums: [album], wishlist: [{ ...album, id: "deezer:9" }] });
   });
 
   it("sends the owner key only in the Authorization header", async () => {
     stubFetch(() => new Response(JSON.stringify({ updatedAt: "2026-11-21T00:00:00Z" })));
-    await updateShare("AbCdEfGhIj", "secret-key", "Me", [album]);
+    await updateShare("AbCdEfGhIj", "secret-key", "Me", [album], []);
     expect(calls[0]!.url).toBe("/api/shares/AbCdEfGhIj");
     expect(calls[0]!.url).not.toContain("secret-key");
     expect(new Headers(calls[0]!.init!.headers).get("authorization")).toBe("Bearer secret-key");
@@ -45,8 +47,8 @@ describe("share client", () => {
 
   it("throws ShareError with the status on failure", async () => {
     stubFetch(() => new Response("{}", { status: 403 }));
-    await expect(updateShare("AbCdEfGhIj", "k", "Me", [])).rejects.toMatchObject({ status: 403 });
-    await expect(updateShare("AbCdEfGhIj", "k", "Me", [])).rejects.toBeInstanceOf(ShareError);
+    await expect(updateShare("AbCdEfGhIj", "k", "Me", [], [])).rejects.toMatchObject({ status: 403 });
+    await expect(updateShare("AbCdEfGhIj", "k", "Me", [], [])).rejects.toBeInstanceOf(ShareError);
   });
 
   it("fetchShare returns null on 404 and throws ShareError(500) on 500", async () => {
@@ -95,9 +97,9 @@ describe("share storage", () => {
     await saveLiked("BBBBBBBBBB", share("Second"));
     expect((await loadLiked()).map((l) => l.name)).toEqual(["Second", "First"]);
     const savedAt = (await loadLiked())[1]!.savedAt;
-    await refreshLiked("AAAAAAAAAA", share("First, renamed", "2026-11-22T00:00:00Z"));
+    await refreshLiked("AAAAAAAAAA", { ...share("First, renamed", "2026-11-22T00:00:00Z"), wishlist: [album] });
     const first = (await loadLiked()).find((l) => l.id === "AAAAAAAAAA")!;
-    expect(first).toMatchObject({ name: "First, renamed", count: 1, updatedAt: "2026-11-22T00:00:00Z", savedAt });
+    expect(first).toMatchObject({ name: "First, renamed", count: 1, updatedAt: "2026-11-22T00:00:00Z", savedAt, wishlist: [album] });
     await markGone("AAAAAAAAAA");
     expect((await loadLiked()).find((l) => l.id === "AAAAAAAAAA")!.gone).toBe(true);
     await removeLiked("AAAAAAAAAA");
@@ -112,6 +114,6 @@ describe("share storage", () => {
   it("puts myShare in the backup", async () => {
     await saveShelf([album]);
     await saveMyShare(mine);
-    expect(JSON.parse(await exportShelf())).toEqual({ shelf: [album], myShare: mine });
+    expect(JSON.parse(await exportShelf())).toEqual({ shelf: [album], wishlist: [], myShare: mine });
   });
 });

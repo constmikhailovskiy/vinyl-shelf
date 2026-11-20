@@ -9,7 +9,7 @@ export type SharedStatus = "loading" | "ok" | "gone" | "missing" | "offline";
 const session = new Map<string, PublicShare | null>();
 
 const fromLiked = (l: LikedShelf): PublicShare =>
-  ({ name: l.name, albums: l.albums, wishlist: [], createdAt: l.savedAt, updatedAt: l.updatedAt });
+  ({ name: l.name, albums: l.albums, wishlist: l.wishlist ?? [], createdAt: l.savedAt, updatedAt: l.updatedAt });
 
 /**
  * Someone's shared shelf, by link id. "gone": the link is unknown now but a liked copy exists (shown).
