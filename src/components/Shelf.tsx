@@ -14,6 +14,7 @@ import { SpinesView } from "./SpinesView";
 
 import { useIsPhone } from "../lib/useIsPhone";
 import { readPhoneView, readPref, writePref } from "../lib/prefs";
+import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 
 export type View = "spines" | "grid" | "crate";
 type DeskView = Exclude<View, "crate">;
@@ -25,11 +26,18 @@ export interface ShelfViewProps {
   searchAlbums?: (q: string) => Promise<Album[]>;
   onAdd?: (a: Album) => Promise<void>;
   autoFocusSearch?: boolean;
+  /** Someone else's shelf: no adding, and view or sort changes are not saved as the viewer's preferences. */
+  readOnly?: boolean;
+  paths?: ShelfPaths;
+  /** The shelf's heading; "Shelf" for your own. */
+  title?: string;
 }
 
 const folded = (q: string) => albumKey("", q).slice(1);
 
-export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false }: ShelfViewProps) {
+export function ShelfView({
+  albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf",
+}: ShelfViewProps) {
   const [query, setQuery] = useState("");
   const isPhone = useIsPhone();
   // A phone and a desktop each remember their own view, so one never changes the other.
@@ -43,17 +51,19 @@ export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoF
   }, [albums, query]);
   const groups = useMemo(() => groupAlbums(shown, sort), [shown, sort]);
 
+  // On someone else's shelf the choice lasts for this visit only: it is about how you look, not your settings.
+  const save = (key: string, v: string) => { if (!readOnly) writePref(key, v); };
   const pick = (v: View) => {
-    if (isPhone) { setPhoneView(v); writePref("vs:view:phone", v); }
-    else if (v !== "crate") { setDeskView(v); writePref("vs:view", v); }
+    if (isPhone) { setPhoneView(v); save("vs:view:phone", v); }
+    else if (v !== "crate") { setDeskView(v); save("vs:view", v); }
   };
-  const sortBy = (k: SortKey) => { setSort(k); writePref("vs:sort", k); };
+  const sortBy = (k: SortKey) => { setSort(k); save("vs:sort", k); };
 
   return (
     <>
       <div className="toolbar">
         <div className="toolbar-title">
-          <h1>Shelf</h1>
+          <h1>{title}</h1>
           <span className="mono muted">{albums.length} records</span>
           {resolved < albums.length && (
             <span className="mono muted">{`fetching covers ${resolved}/${albums.length}`}</span>
@@ -72,8 +82,8 @@ export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoF
             </svg>
             <input
               type="search"
-              aria-label="Find or add a record"
-              placeholder="Find or add a record"
+              aria-label={readOnly ? "Find a record" : "Find or add a record"}
+              placeholder={readOnly ? "Find a record" : "Find or add a record"}
               value={query}
               autoFocus={autoFocusSearch}
               onChange={(e) => setQuery(e.target.value)}
@@ -81,17 +91,17 @@ export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoF
           </label>
         </div>
       </div>
-      {searchAlbums && onAdd && <AddSearch query={query} owned={albums} searchAlbums={searchAlbums} onAdd={onAdd} />}
+      {!readOnly && searchAlbums && onAdd && <AddSearch query={query} owned={albums} searchAlbums={searchAlbums} onAdd={onAdd} />}
       {albums.length === 0 ? (
-        <p className="empty">Your shelf is empty. Import a Discogs CSV on the start page, or search above to add records one by one.</p>
+        <p className="empty">{readOnly ? "This shelf is empty." : "Your shelf is empty. Import a Discogs CSV on the start page, or search above to add records one by one."}</p>
       ) : shown.length === 0 ? (
-        <p className="empty">No records on your shelf match “{query}”.</p>
+        <p className="empty">{readOnly ? `No records on this shelf match “${query}”.` : `No records on your shelf match “${query}”.`}</p>
       ) : view === "crate" ? (
-        <CrateView groups={groups} covers={covers} />
+        <CrateView groups={groups} covers={covers} paths={paths} />
       ) : view === "spines" ? (
-        <SpinesView groups={groups} sort={sort} covers={covers} />
+        <SpinesView groups={groups} sort={sort} covers={covers} paths={paths} />
       ) : (
-        <GridView groups={groups} covers={covers} />
+        <GridView groups={groups} covers={covers} paths={paths} />
       )}
     </>
   );

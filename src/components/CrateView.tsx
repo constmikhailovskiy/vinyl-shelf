@@ -4,26 +4,27 @@ import { colorFromString } from "../../shared/normalize";
 import type { CoverInfo } from "../../shared/types";
 import { clampIndex, crateOrder, stackSlots, startIndex } from "../lib/crate";
 import type { Group } from "../lib/group";
-import { recordPath } from "../lib/paths";
+import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 import { rememberScroll } from "./SpinesView";
 
-/** sessionStorage key: the id of the record in front, so "← Crate" comes back to it. */
-export const CRATE_KEY = "vs:crate";
+/** sessionStorage key for your own shelf: the id of the record in front, so "← Crate" comes back to it. */
+export const CRATE_KEY = OWN_PATHS.crateKey;
 const SWIPE = 30;
 
-function readRemembered(): string | null {
-  try { return sessionStorage.getItem(CRATE_KEY); } catch { return null; }
+function readRemembered(key: string): string | null {
+  try { return sessionStorage.getItem(key); } catch { return null; }
 }
-function remember(id: string) {
-  try { sessionStorage.setItem(CRATE_KEY, id); } catch { /* storage blocked: the crate just starts at the top */ }
+function rememberAt(key: string, id: string) {
+  try { sessionStorage.setItem(key, id); } catch { /* storage blocked: the crate just starts at the top */ }
 }
 
-export function CrateView({ groups, covers }: { groups: Group[]; covers: Record<string, CoverInfo> }) {
+export function CrateView({ groups, covers, paths = OWN_PATHS }: { groups: Group[]; covers: Record<string, CoverInfo>; paths?: ShelfPaths }) {
   const navigate = useNavigate();
   const order = useMemo(() => crateOrder(groups), [groups]);
   // The position is the record's id, not its index: when search narrows the list the same record stays in front
   // if it is still there, otherwise the crate starts at the first one.
-  const [currentId, setCurrentId] = useState<string | null>(readRemembered);
+  const [currentId, setCurrentId] = useState<string | null>(() => readRemembered(paths.crateKey));
+  const remember = (id: string) => rememberAt(paths.crateKey, id);
   // Pointer events only measure the gesture; a click opens the record. Opening on pointerup would let the
   // browser's follow-up click land on the new record page (where "Remove from shelf" may sit under the finger).
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -40,7 +41,7 @@ export function CrateView({ groups, covers }: { groups: Group[]; covers: Record<
     setCurrentId(next.album.id);
     remember(next.album.id);
   };
-  const open = () => { remember(front.album.id); rememberScroll(); navigate(recordPath(front.album)); };
+  const open = () => { remember(front.album.id); rememberScroll(paths.scrollKey); navigate(paths.record(front.album)); };
 
   const onPointerDown = (e: PointerEvent) => {
     swiped.current = false;
@@ -129,7 +130,7 @@ export function CrateView({ groups, covers }: { groups: Group[]; covers: Record<
           </button>
         </div>
       </div>
-      <Link to={recordPath(album)} className="crate-open" onClick={() => { remember(album.id); rememberScroll(); }}>Open record →</Link>
+      <Link to={paths.record(album)} className="crate-open" onClick={() => { remember(album.id); rememberScroll(paths.scrollKey); }}>Open record →</Link>
     </div>
   );
 }

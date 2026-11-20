@@ -41,10 +41,14 @@ export interface RecordViewProps {
   album: Album;
   cover: CoverInfo | undefined;
   shelf: Album[];
-  onRemove(id: string): Promise<void>;
+  /** Absent on someone else's shelf: no Remove button. */
+  onRemove?: (id: string) => Promise<void>;
+  /** Where the back link and Escape go; your shelf by default. */
+  backTo?: string;
+  backLabel?: string;
 }
 
-export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
+export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", backLabel }: RecordViewProps) {
   const navigate = useNavigate();
   const isPhone = useIsPhone();
   const [details, setDetails] = useState<Section<Details> | null>(null);
@@ -65,10 +69,10 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
   }, [album.id]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") navigate("/shelf"); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") navigate(backTo); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate]);
+  }, [navigate, backTo]);
 
   const d = details?.status === "ok" ? details.data : null;
   const rows: [string, string | null, boolean?][] = [
@@ -86,8 +90,8 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
   const tone = cover?.color ? cover : colorFromString(album.labels[0] ?? album.artist);
 
   async function remove() {
-    await onRemove(album.id);
-    navigate("/shelf");
+    await onRemove?.(album.id);
+    navigate(backTo);
   }
 
   const title = (
@@ -100,7 +104,7 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
   return (
     <div className="record">
       <aside className="record-side">
-        <Link to="/shelf" className="back">{isPhone && readPhoneView() === "crate" ? "← Crate" : "← Back to shelf"}</Link>
+        <Link to={backTo} className="back">{backLabel ?? (isPhone && readPhoneView() === "crate" ? "← Crate" : "← Back to shelf")}</Link>
         {/* On a phone the title sits right under the sleeve; on desktop it heads the right column. */}
         {isPhone && <><Sleeve album={album} cover={cover} />{title}</>}
         {isPhone ? null : cover?.url ? <img className="record-cover" src={cover.url} alt={`${album.title} by ${album.artist}`} />
@@ -110,7 +114,7 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
             <div key={k}><dt>{k}</dt><dd className={mono ? "mono" : undefined}>{v}</dd></div>
           ))}
         </dl>
-        <button type="button" className="ghost" onClick={remove}>Remove from shelf</button>
+        {onRemove && <button type="button" className="ghost" onClick={remove}>Remove from shelf</button>}
       </aside>
 
       <main className="record-main">

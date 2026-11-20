@@ -3,12 +3,12 @@ import { Link } from "react-router-dom";
 import { colorFromString } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
 import type { Group, SortKey } from "../lib/group";
-import { recordPath } from "../lib/paths";
+import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 import { useIsPhone } from "../lib/useIsPhone";
 
 // Remember where the visitor was, so "Back to shelf" returns to the same spot.
-export const rememberScroll = () => {
-  try { sessionStorage.setItem("vs:scroll", String(window.scrollY)); } catch { /* storage blocked */ }
+export const rememberScroll = (key = "vs:scroll") => {
+  try { sessionStorage.setItem(key, String(window.scrollY)); } catch { /* storage blocked */ }
 };
 
 const WIDTH = [24, 36, 45];
@@ -21,19 +21,20 @@ interface SpineProps {
   out?: boolean;
   /** Phone only: a tap on a spine that is not out pulls it out instead of opening the record. */
   onPull?: (id: string) => void;
+  paths: ShelfPaths;
 }
 
-function Spine({ album, cover, out = false, onPull }: SpineProps) {
+function Spine({ album, cover, out = false, onPull, paths }: SpineProps) {
   const tone = cover ?? colorFromString(album.labels[0] ?? album.artist);
   const style = { "--w": `${spineWidth(album.discs)}px`, background: tone.color, color: tone.ink } as CSSProperties;
   const onClick = (e: MouseEvent) => {
     if (onPull && !out) { e.preventDefault(); onPull(album.id); return; }
-    rememberScroll();
+    rememberScroll(paths.scrollKey);
   };
   return (
     <div className="slot">
       <Link
-        to={recordPath(album)}
+        to={paths.record(album)}
         onClick={onClick}
         className="spine"
         style={style}
@@ -51,7 +52,7 @@ function Spine({ album, cover, out = false, onPull }: SpineProps) {
   );
 }
 
-export function SpinesView({ groups, sort, covers }: { groups: Group[]; sort: SortKey; covers: Record<string, CoverInfo> }) {
+export function SpinesView({ groups, sort, covers, paths = OWN_PATHS }: { groups: Group[]; sort: SortKey; covers: Record<string, CoverInfo>; paths?: ShelfPaths }) {
   const isPhone = useIsPhone();
   const [pulled, setPulled] = useState<string | null>(null);
 
@@ -67,7 +68,7 @@ export function SpinesView({ groups, sort, covers }: { groups: Group[]; sort: So
             </div>
             <div className="spine-row-track">
               {g.items.map((a) => (
-                <Spine key={a.id} album={a} cover={covers[a.id]} out={pulled === a.id} onPull={setPulled} />
+                <Spine key={a.id} album={a} cover={covers[a.id]} out={pulled === a.id} onPull={setPulled} paths={paths} />
               ))}
             </div>
           </section>
@@ -85,7 +86,7 @@ export function SpinesView({ groups, sort, covers }: { groups: Group[]; sort: So
               <div className="divider"><span>{g.name}</span></div>
             </div>
           )}
-          {g.items.map((a) => <Spine key={a.id} album={a} cover={covers[a.id]} />)}
+          {g.items.map((a) => <Spine key={a.id} album={a} cover={covers[a.id]} paths={paths} />)}
         </div>
       ))}
     </div>
