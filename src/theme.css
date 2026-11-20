@@ -374,3 +374,13 @@ button { font: inherit; color: inherit; }
 .share-btn.on { color: var(--fg); }
 .share-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 640px) { .share-btn { min-height: 44px; } }
+
+/* Privacy: a readable column of prose. */
+.prose { max-width: 720px; padding: 32px var(--gutter) 48px; font-size: 16px; line-height: 1.6; }
+.prose h1 { margin: 0 0 12px; font-weight: 400; font-size: 40px; letter-spacing: -0.02em; }
+.prose h2 { margin: 32px 0 8px; font-weight: 500; font-size: 18px; }
+.prose p, .prose ul { margin: 0 0 12px; }
+.prose ul { padding-left: 20px; }
+.prose li { margin-bottom: 8px; }
+.prose .lead { font-size: 18px; color: var(--muted); }
+.footer a { color: var(--fg); margin-left: 12px; }

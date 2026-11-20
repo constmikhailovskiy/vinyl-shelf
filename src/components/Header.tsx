@@ -31,7 +31,7 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="footer">
-      Data from Discogs, Deezer, iTunes and Wikipedia.
+      Data from Discogs, Deezer, iTunes and Wikipedia. <Link to="/privacy">Privacy</Link>
     </footer>
   );
 }
