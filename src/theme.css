@@ -128,13 +128,18 @@ button { font: inherit; color: inherit; }
   background-origin: content-box; background-clip: content-box; }
 .slot { height: 360px; display: flex; align-items: flex-end; }
 .spine { position: relative; display: flex; justify-content: center; width: var(--w); height: 300px; padding-block: 12px;
-  overflow: hidden; text-decoration: none; box-shadow: inset -1px 0 0 rgba(0,0,0,.15); transition: width .25s ease; }
-.spine:hover, .spine:focus-visible { opacity: 1; width: 300px; }
+  text-decoration: none; box-shadow: inset -1px 0 0 rgba(0,0,0,.15); }
+/* The spine never changes width (that reflowed the row and made edge spines jitter); its cover pops out over the
+   neighbours instead, to the right, or to the left when there is no room before the edge. */
+.spine:hover, .spine:focus-visible { opacity: 1; z-index: 5; }
 .spine-text { writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 276px; font-size: 11px; line-height: 1; }
 .spine-artist { font-weight: 500; }
 .spine-title { opacity: .6; margin-inline-start: 10px; }
-.spine-cover { position: absolute; inset: 0; width: 300px; height: 300px; object-fit: cover; opacity: 0; transition: opacity .2s ease; }
-.spine:hover .spine-cover, .spine:focus-visible .spine-cover { opacity: 1; }
+.spine-cover { position: absolute; bottom: 0; left: 0; width: 300px; height: 300px; object-fit: cover; opacity: 0;
+  pointer-events: none; box-shadow: 0 18px 40px rgba(0,0,0,.55); transform: translateY(6px);
+  transition: opacity .18s ease, transform .18s ease; }
+.spine[data-open="left"] .spine-cover { left: auto; right: 0; }
+.spine:hover .spine-cover, .spine:focus-visible .spine-cover { opacity: 1; transform: none; }
 .divider { width: 22px; height: 324px; display: flex; justify-content: center; padding-top: 10px; background: var(--card);
   border: 1px solid var(--rule); border-bottom: 0; border-radius: 4px 4px 0 0; }
 .divider span { writing-mode: vertical-rl; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; max-height: 300px; }
@@ -260,7 +265,7 @@ button { font: inherit; color: inherit; }
 .spine-row-track .spine:hover, .spine-row-track .spine:focus-visible { width: var(--w); }
 .spine-row-track .spine:not([data-out]) .spine-cover { opacity: 0; }
 .spine-row-track .spine[data-out="true"] { width: 176px; height: 176px; margin-bottom: 0; }
-.spine-row-track .spine[data-out="true"] .spine-cover { width: 176px; height: 176px; opacity: 1; }
+.spine-row-track .spine[data-out="true"] .spine-cover { width: 176px; height: 176px; opacity: 1; transform: none; box-shadow: none; }
 .spine-caption { position: absolute; left: 0; bottom: 196px; width: 176px; font-size: 10px; letter-spacing: .06em;
   text-transform: uppercase; color: var(--accent); }
 

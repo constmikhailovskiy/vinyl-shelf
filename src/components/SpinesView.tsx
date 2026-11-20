@@ -12,6 +12,14 @@ export const rememberScroll = (key = "vs:scroll") => {
 };
 
 const WIDTH = [24, 36, 45];
+const COVER = 300;
+const EDGE = 16;
+
+/**
+ * The cover pops out over the neighbouring spines instead of widening the spine: widening reflowed the row, so a
+ * spine near the right edge wrapped away from the cursor and back again (jitter). Near the edge it opens leftwards.
+ */
+export const coverOpensLeft = (spineLeft: number, viewportWidth: number) => spineLeft + COVER > viewportWidth - EDGE;
 export const spineWidth = (discs: number) => WIDTH[Math.min(Math.max(discs, 1), 3) - 1]!;
 
 interface SpineProps {
@@ -25,6 +33,9 @@ interface SpineProps {
 }
 
 function Spine({ album, cover, out = false, onPull, paths }: SpineProps) {
+  const [open, setOpen] = useState<"left" | "right">("right");
+  const measure = (e: { currentTarget: Element }) =>
+    setOpen(coverOpensLeft(e.currentTarget.getBoundingClientRect().left, window.innerWidth) ? "left" : "right");
   const tone = cover ?? colorFromString(album.labels[0] ?? album.artist);
   const style = { "--w": `${spineWidth(album.discs)}px`, background: tone.color, color: tone.ink } as CSSProperties;
   const onClick = (e: MouseEvent) => {
@@ -39,6 +50,9 @@ function Spine({ album, cover, out = false, onPull, paths }: SpineProps) {
         className="spine"
         style={style}
         data-out={out ? "true" : undefined}
+        data-open={open}
+        onMouseEnter={measure}
+        onFocus={measure}
         aria-label={`${album.artist} — ${album.title}`}
       >
         <span className="spine-text">
