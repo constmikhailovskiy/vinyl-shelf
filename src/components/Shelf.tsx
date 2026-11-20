@@ -6,6 +6,7 @@ import { groupAlbums, type SortKey } from "../lib/group";
 import { searchAlbums } from "../lib/api";
 import { useShelf } from "../lib/useShelf";
 import { AddSearch } from "./AddSearch";
+import { CrateView } from "./CrateView";
 import { GridView } from "./GridView";
 import { Footer, Header } from "./Header";
 import { SortPills } from "./SortPills";
@@ -97,7 +98,7 @@ export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoF
       ) : shown.length === 0 ? (
         <p className="empty">No records on your shelf match “{query}”.</p>
       ) : view === "crate" ? (
-        <div data-testid="crate-view" />
+        <CrateView groups={groups} covers={covers} />
       ) : view === "spines" ? (
         <SpinesView groups={groups} sort={sort} covers={covers} />
       ) : (

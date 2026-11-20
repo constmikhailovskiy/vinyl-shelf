@@ -194,3 +194,35 @@ button { font: inherit; color: inherit; }
 .add-row:last-child { border-bottom: 0; }
 .add-text { display: flex; flex-direction: column; min-width: 0; font-size: 15px; }
 .add-owned { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+
+/* Crate (phones): records leaning in a crate, the front one in full, three tops behind it. */
+.crate { display: flex; flex-direction: column; padding-bottom: 24px; }
+.crate-bar { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 var(--gutter);
+  font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.crate-stack { position: relative; width: 390px; max-width: 100%; height: 470px; margin: 0 auto; overflow: hidden;
+  touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.crate-stack:focus-visible { outline-offset: -2px; }
+.crate-rec { position: absolute; box-shadow: 0 -10px 30px rgba(0,0,0,.5);
+  transition: left .45s cubic-bezier(.2,.7,.2,1), top .45s cubic-bezier(.2,.7,.2,1), width .45s cubic-bezier(.2,.7,.2,1),
+    height .45s cubic-bezier(.2,.7,.2,1), opacity .35s ease, filter .45s ease; }
+.crate-rec img, .crate-rec .placeholder { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block;
+  -webkit-user-drag: none; pointer-events: none; }
+.crate-lip { position: absolute; z-index: 30; left: 16px; right: 16px; top: 408px; height: 62px; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 16px; background: var(--card); border-top: 1px solid var(--rule);
+  box-shadow: 0 -18px 30px rgba(0,0,0,.45); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.crate-stack::before { content: ""; position: absolute; z-index: 31; inset: 0 0 auto; height: 64px; pointer-events: none;
+  background: linear-gradient(180deg, var(--bg), transparent); }
+.crate-meta { display: flex; flex-direction: column; gap: 4px; padding: 22px var(--gutter) 0; }
+.crate-artist { font-size: 15px; font-weight: 500; }
+.crate-meta h2 { margin: 0; font-weight: 400; font-size: 32px; line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance; }
+.crate-meta .mono { margin-top: 6px; font-size: 11px; }
+.crate-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 20px var(--gutter) 0; }
+.crate-hint { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.crate-steps { display: flex; gap: 8px; }
+.crate-step { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--rule);
+  border-radius: 999px; background: transparent; cursor: pointer; }
+.crate-step.next { border: 0; background: var(--accent); color: var(--on-accent); }
+.crate-step:disabled { opacity: .35; cursor: default; }
+.crate-open { display: flex; align-items: center; justify-content: center; min-height: 50px; margin: 16px var(--gutter) 0;
+  border-radius: 999px; border: 1px solid var(--rule); text-decoration: none; font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .crate-rec { transition: none; } }
