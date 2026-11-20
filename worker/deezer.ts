@@ -1,5 +1,5 @@
 import { albumKey, stripEdition } from "../shared/normalize";
-import type { Album } from "../shared/types";
+import type { Album, Candidate } from "../shared/types";
 import type { FetchFn } from "./http";
 
 const API = "https://api.deezer.com";
@@ -57,6 +57,47 @@ export async function searchDeezer(q: string, fetchFn: FetchFn): Promise<Album[]
       dateAdded: null,
       deezerAlbumId: a.id,
     });
+  }
+  return out;
+}
+
+async function dz<T>(path: string, fetchFn: FetchFn): Promise<T[]> {
+  const res = await fetchFn(`${API}${path}`);
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const body = (await res.json()) as { data?: T[]; error?: { message?: string } };
+  if (body.error) throw new Error(`Deezer: ${body.error.message ?? "error"}`);
+  return body.data ?? [];
+}
+
+interface DzArtist { id: number; name: string }
+
+/**
+ * Albums by the 6 artists Deezer lists as related to this one (up to 5 albums each, singles and EPs left out,
+ * editions folded): the candidates the model may recommend. No key needed. [] when Deezer has no such artist.
+ */
+export async function relatedCandidates(artist: string, fetchFn: FetchFn): Promise<Candidate[]> {
+  const found = await dz<DzArtist>(`/search/artist?q=${encodeURIComponent(artist)}&limit=5`, fetchFn);
+  const want = albumKey(artist, "");
+  const seed = found.find((a) => albumKey(a.name, "") === want) ?? found[0];
+  if (!seed) return [];
+  const related = (await dz<DzArtist>(`/artist/${seed.id}/related?limit=6`, fetchFn)).slice(0, 6);
+  const lists = await Promise.all(
+    related.map(async (r) => ({ r, albums: await dz<DzAlbum>(`/artist/${r.id}/albums?limit=25`, fetchFn) })),
+  );
+  const seen = new Set<string>();
+  const out: Candidate[] = [];
+  for (const { r, albums } of lists) {
+    let taken = 0;
+    for (const a of albums) {
+      if (taken === 5) break;
+      if (a.record_type !== "album") continue;
+      const title = stripEdition(a.title);
+      const k = albumKey(r.name, title);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      taken++;
+      out.push({ artist: r.name, title, ...(a.cover_xl ? { image: a.cover_xl } : {}) });
+    }
   }
   return out;
 }

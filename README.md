@@ -6,7 +6,8 @@ covers as spines or a grid, and open any record for sourced fun facts and 3–5 
 - Front end: Vite + React. The collection lives in the visitor's browser (IndexedDB), no accounts.
 - API: Hono on a Cloudflare Worker (`worker/`), cached per album in Workers KV.
 - Covers and search: Deezer (through the Worker), iTunes as a fallback. Fun facts: Wikipedia + Claude Haiku 5.5,
-  kept only when their quote is really in the article. Recommendations: Last.fm similar artists, ranked by Haiku.
+  kept only when their quote is really in the article. Recommendations: Deezer's related artists (no key needed), ranked by Haiku;
+  Last.fm's similar artists are the fallback when a `LASTFM_API_KEY` is set.
 
 Design: `docs/superpowers/specs/2026-11-19-vinyl-shelf-design.md`. Plan: `docs/superpowers/plans/`.
 
@@ -20,8 +21,8 @@ pnpm test                        # offline, no keys needed
 pnpm typecheck
 ```
 
-Without keys the site still works: covers and search need no keys; fun facts, recommendations and
-Discogs details show "Couldn't load this right now."
+Without keys the site still works: covers and search need no keys; fun facts and recommendations need
+`ANTHROPIC_API_KEY`, and show "Couldn't load this right now." without it.
 
 ## Keys (`.dev.vars` locally, Worker secrets in production)
 
@@ -29,7 +30,7 @@ Discogs details show "Couldn't load this right now."
 | --- | --- |
 | `ANTHROPIC_API_KEY` | console.anthropic.com → create a **separate workspace** for this site, set its monthly spend limit (e.g. $5), create a key there. The limit is the hard cap. |
 | `DISCOGS_TOKEN` | discogs.com → Settings → Developers → Generate new token. |
-| `LASTFM_API_KEY` | last.fm/api/account/create. |
+| `LASTFM_API_KEY` | Optional. last.fm/api/account/create. Used only when Deezer has no related artists or is down. |
 | `DAILY_CAP_USD` | Optional soft cap per day, default `1`. Above it, new facts and recommendations wait until tomorrow. |
 
 Cost: one facts call and one recommendations call per album, ever (cached for everyone), about $0.001 per album.

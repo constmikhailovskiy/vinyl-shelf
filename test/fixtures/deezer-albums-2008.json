@@ -1,0 +1,28 @@
+{
+ "data": [
+  {
+   "id": 4457931,
+   "title": "Dust & Guitars",
+   "record_type": "album",
+   "cover_xl": "https://cdn-images.dzcdn.net/images/cover/477d53ecc3208748496f05b54f55e99a/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+   "id": 4457921,
+   "title": "Blood (Remastered)",
+   "record_type": "album",
+   "cover_xl": "https://cdn-images.dzcdn.net/images/cover/c9a8cdc7a9748ff6e97523defcc0bf90/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+   "id": 4457911,
+   "title": "Filigree & Shadow (Remastered)",
+   "record_type": "album",
+   "cover_xl": "https://cdn-images.dzcdn.net/images/cover/53d711cf5a423f8b1762410923852201/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+   "id": 4554711,
+   "title": "It'll End In Tears (Remastered)",
+   "record_type": "album",
+   "cover_xl": "https://cdn-images.dzcdn.net/images/cover/cf5f4fc60d5d865e7103ce92982dd432/1000x1000-000000-80-0-0.jpg"
+  }
+ ]
+}

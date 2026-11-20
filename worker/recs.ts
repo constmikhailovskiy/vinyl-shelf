@@ -3,6 +3,7 @@ import { albumKey } from "../shared/normalize";
 import type { Candidate, Rec } from "../shared/types";
 import type { FetchFn } from "./http";
 import type { Llm } from "./llm";
+import { relatedCandidates } from "./deezer";
 
 const LASTFM = "https://ws.audioscrobbler.com/2.0/";
 
@@ -15,8 +16,25 @@ async function lastfm(params: Record<string, string>, key: string, fetchFn: Fetc
 
 interface LfAlbum { name: string; mbid?: string; artist?: { name: string }; image?: { "#text": string; size: string }[] }
 
-/** Albums by the 6 most similar artists (top 5 each): the only albums the model may recommend. */
-export async function getCandidates(artist: string, key: string, fetchFn: FetchFn): Promise<Candidate[]> {
+/**
+ * The only albums the model may recommend. Deezer's related artists first (no key needed); Last.fm's similar
+ * artists when Deezer has nothing or fails and a Last.fm key is set.
+ */
+export async function getCandidates(artist: string, lastfmKey: string | undefined, fetchFn: FetchFn): Promise<Candidate[]> {
+  let deezerError: unknown = null;
+  try {
+    const fromDeezer = await relatedCandidates(artist, fetchFn);
+    if (fromDeezer.length) return fromDeezer;
+  } catch (e) {
+    deezerError = e;
+  }
+  if (lastfmKey) return lastfmCandidates(artist, lastfmKey, fetchFn);
+  if (deezerError) throw deezerError;
+  return [];
+}
+
+/** Albums by the 6 most similar artists on Last.fm (top 5 each). */
+async function lastfmCandidates(artist: string, key: string, fetchFn: FetchFn): Promise<Candidate[]> {
   const sim = (await lastfm({ method: "artist.getsimilar", artist, limit: "6" }, key, fetchFn)) as {
     similarartists?: { artist?: { name: string }[] };
   };
