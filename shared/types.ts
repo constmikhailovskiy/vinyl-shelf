@@ -57,3 +57,10 @@ export interface Candidate {
 export interface Rec extends Candidate {
   why: string;
 }
+
+/** One album as stored in a shared shelf: the shelf fields only, nothing local to the owner's browser. */
+export type SharedAlbum = Pick<Album, "id" | "artist" | "title" | "year" | "labels" | "catalogNos" | "format" | "discs"
+  | "dateAdded" | "discogsReleaseId" | "mbReleaseGroupId" | "deezerAlbumId">;
+
+/** A shared shelf as viewers get it: never the owner key or its hash. */
+export interface PublicShare { name: string; albums: SharedAlbum[]; createdAt: string; updatedAt: string }
