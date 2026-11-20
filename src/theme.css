@@ -226,3 +226,20 @@ button { font: inherit; color: inherit; }
 .crate-open { display: flex; align-items: center; justify-content: center; min-height: 50px; margin: 16px var(--gutter) 0;
   border-radius: 999px; border: 1px solid var(--rule); text-decoration: none; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .crate-rec { transition: none; } }
+
+/* Sleeve (phone record page): the cover rises into place, then the vinyl slides out of it. */
+.sleeve-wrap { position: relative; height: 322px; margin-top: 4px; }
+.sleeve-img { position: absolute; left: 0; top: 0; width: 290px; max-width: calc(100% - 60px); aspect-ratio: 1; height: auto;
+  object-fit: cover; display: flex; box-shadow: 14px 0 30px rgba(0,0,0,.55);
+  transform-origin: 0 0; animation: sleeveIn .55s cubic-bezier(.2,.7,.2,1) both; }
+.vinyl { position: absolute; left: 116px; top: 20px; width: 250px; height: 250px; max-width: calc(100% - 116px);
+  transform: rotate(18deg); animation: discOut .8s cubic-bezier(.2,.7,.2,1) .28s both; }
+@keyframes sleeveIn { from { transform: translate(14px, 108px) scale(1.138); } to { transform: none; } }
+@keyframes discOut { from { transform: translateX(-130px) rotate(-140deg); } to { transform: translateX(0) rotate(18deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  .record-title { animation: rise .45s ease .4s both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sleeve-img, .vinyl, .record-title { animation: none; }
+}

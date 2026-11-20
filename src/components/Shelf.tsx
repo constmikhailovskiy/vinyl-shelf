@@ -13,21 +13,10 @@ import { SortPills } from "./SortPills";
 import { SpinesView } from "./SpinesView";
 
 import { useIsPhone } from "../lib/useIsPhone";
+import { readPhoneView, readPref, writePref } from "../lib/prefs";
 
 export type View = "spines" | "grid" | "crate";
 type DeskView = Exclude<View, "crate">;
-
-function readPref<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
-  try {
-    const v = localStorage.getItem(key);
-    return allowed.includes(v as T) ? (v as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-function writePref(key: string, v: string) {
-  try { localStorage.setItem(key, v); } catch { /* private mode: keep in memory only */ }
-}
 
 export interface ShelfViewProps {
   albums: Album[];
@@ -45,7 +34,7 @@ export function ShelfView({ albums, covers, resolved, searchAlbums, onAdd, autoF
   const isPhone = useIsPhone();
   // A phone and a desktop each remember their own view, so one never changes the other.
   const [deskView, setDeskView] = useState<DeskView>(() => readPref("vs:view", ["spines", "grid"] as const, "spines"));
-  const [phoneView, setPhoneView] = useState<View>(() => readPref("vs:view:phone", ["crate", "spines", "grid"] as const, "crate"));
+  const [phoneView, setPhoneView] = useState<View>(readPhoneView);
   const view: View = isPhone ? phoneView : deskView;
   const [sort, setSort] = useState<SortKey>(() => readPref("vs:sort", ["label", "artist", "year", "added"] as const, "label"));
   const shown = useMemo(() => {

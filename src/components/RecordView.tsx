@@ -5,6 +5,9 @@ import type { Album, CoverInfo, Details, FactsData, Rec, Section } from "../../s
 import { fetchCover, fetchDetails, fetchFacts, fetchRecs } from "../lib/api";
 import { fmtDay as fmtDate } from "../lib/dates";
 import { visibleRecs } from "../lib/recsFilter";
+import { readPhoneView } from "../lib/prefs";
+import { useIsPhone } from "../lib/useIsPhone";
+import { Sleeve } from "./Sleeve";
 
 
 const QUIET: Record<"capped" | "error", string> = {
@@ -44,6 +47,7 @@ export interface RecordViewProps {
 
 export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
   const navigate = useNavigate();
+  const isPhone = useIsPhone();
   const [details, setDetails] = useState<Section<Details> | null>(null);
   const [facts, setFacts] = useState<Section<FactsData> | null>(null);
   const [recs, setRecs] = useState<Section<{ recs: Rec[] }> | null>(null);
@@ -90,8 +94,8 @@ export function RecordView({ album, cover, shelf, onRemove }: RecordViewProps) {
   return (
     <div className="record">
       <aside className="record-side">
-        <Link to="/shelf" className="back">← Back to shelf</Link>
-        {cover?.url ? <img className="record-cover" src={cover.url} alt={`${album.title} by ${album.artist}`} />
+        <Link to="/shelf" className="back">{isPhone && readPhoneView() === "crate" ? "← Crate" : "← Back to shelf"}</Link>
+        {isPhone ? <Sleeve album={album} cover={cover} /> : cover?.url ? <img className="record-cover" src={cover.url} alt={`${album.title} by ${album.artist}`} />
           : <div className="record-cover placeholder" style={{ background: tone.color, color: tone.ink }}><span>{album.title}</span></div>}
         <dl className="facts-list">
           {rows.filter(([, v]) => v).map(([k, v, mono]) => (

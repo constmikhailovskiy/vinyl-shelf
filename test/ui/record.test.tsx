@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Album, Details, FactsData, Rec, Section } from "../../shared/types";
+import type { Album, CoverInfo, Details, FactsData, Rec, Section } from "../../shared/types";
+import { setPhone } from "../phone";
 
 const api = vi.hoisted(() => ({
   details: { status: "ok", data: { genres: ["Rock"], styles: ["Dream Pop", "Ethereal"], released: "1990-09-17" } } as Section<Details>,
@@ -27,11 +28,11 @@ const heaven: Album = {
 const paleSaints: Album = { ...heaven, id: "discogs:9", artist: "Pale Saints", title: "The Comforts of Madness", discogsReleaseId: 9 };
 const rec = (artist: string, title: string): Rec => ({ artist, title, why: `why ${title}` });
 
-function renderRecord(album: Album, shelf: Album[] = [album], onRemove = vi.fn(async () => {})) {
+function renderRecord(album: Album, shelf: Album[] = [album], onRemove = vi.fn(async () => {}), cover?: CoverInfo) {
   render(
     <MemoryRouter initialEntries={["/r/x"]}>
       <Routes>
-        <Route path="/r/x" element={<RecordView album={album} cover={undefined} shelf={shelf} onRemove={onRemove} />} />
+        <Route path="/r/x" element={<RecordView album={album} cover={cover} shelf={shelf} onRemove={onRemove} />} />
         <Route path="/shelf" element={<p>shelf page</p>} />
       </Routes>
     </MemoryRouter>,
@@ -105,5 +106,43 @@ describe("RecordView", () => {
     renderRecord({ ...heaven, id: "mb-rg:abc", discogsReleaseId: undefined, mbReleaseGroupId: "abc", year: 1990 } as Album);
     expect(await screen.findByText("1990")).toBeInTheDocument();
     expect(api.detailsCalls).toBe(0);
+  });
+});
+
+describe("RecordView on a phone", () => {
+  beforeEach(() => { localStorage.clear(); setPhone(true); });
+  const cover: CoverInfo = { url: "https://covers.test/heaven.jpg", color: "#c8432b", ink: "#F4F3EF", resolvedAt: "2026-11-20T00:00:00Z" };
+
+  it("opens with the sleeve and a vinyl labelled in the cover's colour", () => {
+    renderRecord(heaven, [heaven], undefined, cover);
+    const sleeve = screen.getByTestId("sleeve");
+    expect(within(sleeve).getByRole("img", { name: "Heaven Or Las Vegas by Cocteau Twins" })).toBeInTheDocument();
+    expect(sleeve.querySelector(".vinyl-label")).toHaveAttribute("fill", "#c8432b");
+    expect(sleeve).toHaveTextContent("COCTEAU TWINS");
+    expect(sleeve).toHaveTextContent("4AD · 1990");
+  });
+
+  it("uses a colour tile as the sleeve when there is no cover", () => {
+    renderRecord(heaven);
+    expect(within(screen.getByTestId("sleeve")).queryByRole("img")).toBeNull();
+  });
+
+  it("says ← Crate when the phone shelf is the crate", () => {
+    renderRecord(heaven);
+    expect(screen.getByRole("link", { name: "← Crate" })).toHaveAttribute("href", "/shelf");
+  });
+
+  it("says ← Back to shelf when the phone shelf is spines", () => {
+    localStorage.setItem("vs:view:phone", "spines");
+    renderRecord(heaven);
+    expect(screen.getByRole("link", { name: "← Back to shelf" })).toBeInTheDocument();
+  });
+});
+
+describe("RecordView on desktop", () => {
+  it("has no sleeve", () => {
+    renderRecord(heaven);
+    expect(screen.queryByTestId("sleeve")).toBeNull();
+    expect(screen.getByRole("link", { name: "← Back to shelf" })).toBeInTheDocument();
   });
 });
