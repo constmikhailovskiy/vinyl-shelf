@@ -9,19 +9,24 @@ import { getCover, loadShelf, removeAlbum, saveShelf, setCover } from "./store";
 
 // About 4 lookups a second: a 150-record import fills in within a minute, well under Deezer's limits.
 const lookups = createRateQueue(250);
-const deps: CoverDeps = { cover: (artist, title) => lookups(() => fetchCover(artist, title)), now: () => new Date() };
+/** The one rate-limited cover lookup shared by your shelf and any shared shelf you open. */
+export const coverDeps: CoverDeps = { cover: (artist, title) => lookups(() => fetchCover(artist, title)), now: () => new Date() };
 
-/** Resolves, colours and stores one album's cover. Throws when a source failed (nothing stored). */
-async function findCover(album: Album, cached: CoverInfo | undefined): Promise<CoverInfo> {
-  let cover = await resolveCover(album, deps, cached);
+/** Resolves and colours one album's cover; `store` saves it. Throws when a source failed (nothing stored). */
+export async function findCoverWith(
+  album: Album, cached: CoverInfo | undefined, store: (c: CoverInfo) => Promise<unknown>,
+): Promise<CoverInfo> {
+  let cover = await resolveCover(album, coverDeps, cached);
   if (cover === cached) return cover;
   if (cover.url) {
     const color = await coverColor(cover.url);
     if (color) cover = { ...cover, color, ink: inkFor(color) };
   }
-  await setCover(album.id, cover);
+  await store(cover);
   return cover;
 }
+
+const findCover = (album: Album, cached: CoverInfo | undefined) => findCoverWith(album, cached, (c) => setCover(album.id, c));
 
 /** The shelf plus covers, resolved one by one in the background and kept in IndexedDB. */
 export function useShelf() {
