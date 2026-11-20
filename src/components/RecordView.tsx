@@ -9,6 +9,7 @@ import { readPhoneView } from "../lib/prefs";
 import { useIsPhone } from "../lib/useIsPhone";
 import { Sleeve } from "./Sleeve";
 import { Spinner } from "./Spinner";
+import { fetchListen, listenLinks, type ListenExact } from "../lib/listen";
 
 
 const QUIET: Record<"capped" | "error", string> = {
@@ -55,6 +56,14 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
   const [facts, setFacts] = useState<Section<FactsData> | null>(null);
   const [recs, setRecs] = useState<Section<{ recs: Rec[] }> | null>(null);
   const [page, setPage] = useState(0);
+  const [listen, setListen] = useState<ListenExact>({ apple: null, deezer: null });
+
+  useEffect(() => {
+    let live = true;
+    setListen({ apple: null, deezer: null });
+    fetchListen(album).then((l) => { if (live) setListen(l); });
+    return () => { live = false; };
+  }, [album.id, album.artist, album.title]);
 
   useEffect(() => {
     let live = true;
@@ -98,6 +107,14 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
     <div className="record-title">
       <span className="muted">{album.artist}</span>
       <h1>{album.title}</h1>
+      <nav className="listen" aria-label="Listen on">
+        {listenLinks(album, listen).map((l) => (
+          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="listen-link"
+            title={l.exact ? `Open on ${l.label}` : `Search ${l.label}`}>
+            {l.label}
+          </a>
+        ))}
+      </nav>
     </div>
   );
 

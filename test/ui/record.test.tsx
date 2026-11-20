@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -102,6 +102,24 @@ describe("RecordView", () => {
     release();
     expect(await screen.findByText("One.")).toBeInTheDocument();
     expect(screen.queryAllByRole("status")).toHaveLength(0);
+  });
+
+  it("offers five places to listen, upgrading Apple Music and Deezer to the album's own pages", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      apple: "https://music.apple.com/us/album/heaven-or-las-vegas-remastered/258198881", deezer: null,
+    }))));
+    renderRecord(heaven);
+    const row = screen.getByRole("navigation", { name: "Listen on" });
+    const links = within(row).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(["Apple Music", "Spotify", "YouTube Music", "Deezer", "Bandcamp"]);
+    for (const l of links) {
+      expect(l).toHaveAttribute("target", "_blank");
+      expect(l.getAttribute("rel")).toContain("noopener");
+    }
+    await waitFor(() => expect(within(row).getByRole("link", { name: "Apple Music" }))
+      .toHaveAttribute("href", "https://music.apple.com/us/album/heaven-or-las-vegas-remastered/258198881"));
+    expect(within(row).getByRole("link", { name: "Spotify" }).getAttribute("href")).toContain("open.spotify.com/search/");
+    vi.unstubAllGlobals();
   });
 
   it("shows recommendations as plain cards, not links", async () => {
