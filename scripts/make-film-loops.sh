@@ -56,14 +56,24 @@ make() {
 # Frost: cold grey, whites held at about 0.5 so a white lake stays dim under the text.
 FROST="curves=r='0/0.04 0.5/0.22 1/0.46':g='0/0.05 0.5/0.24 1/0.49':b='0/0.07 0.5/0.28 1/0.56',eq=saturation=0.55,gblur=sigma=0.8"
 
+# Mist: frost with the mid-tones lifted, for photos that are mostly mid-greys (frost would sink them to black).
+MIST="curves=r='0/0.07 0.5/0.34 1/0.56':g='0/0.08 0.5/0.36 1/0.58':b='0/0.1 0.5/0.4 1/0.64',eq=saturation=0.6,gblur=sigma=0.8"
+
 # A still photograph made into a loop: a 16:9 band cut from it, a slow push-in towards a point (fx, fy in the
 # 1708x960 working frame), drifting grain and a faint breathing of the light, then forward + reversed like the rest.
+# move: "push" (default) creeps in towards (fx, fy); "drift" slides sideways across the frame at a fixed 1.2x, for
+# photos that are already all motion. post: optional time effects (e.g. "$GHOST"), as for the video loops.
 make_still() {
   if [ -n "${ONLY:-}" ] && [ "$1" != "$ONLY" ]; then return; fi
-  local name="$1" file="$2" crop="$3" fx="$4" fy="$5" dur="$6" grade="$7"
+  local name="$1" file="$2" crop="$3" fx="$4" fy="$5" dur="$6" grade="$7" move="${8:-push}" post="${9:-}"
   local chain="${crop},scale=1708:960,setsar=1"
-  chain="${chain},zoompan=z='min(1+0.0007*on,1.15)':x='${fx}-iw/zoom/2':y='${fy}-ih/zoom/2':d=1:s=854x480:fps=24"
+  if [ "$move" = "drift" ]; then
+    chain="${chain},zoompan=z='1.2':x='(iw-iw/zoom)*on/($dur*24)':y='${fy}-ih/zoom/2':d=1:s=854x480:fps=24"
+  else
+    chain="${chain},zoompan=z='min(1+0.0007*on,1.15)':x='${fx}-iw/zoom/2':y='${fy}-ih/zoom/2':d=1:s=854x480:fps=24"
+  fi
   chain="${chain},noise=alls=14:allf=t+u,eq=eval=frame:brightness='0.025*sin(2*PI*t/3.5)'"
+  [ -n "$post" ] && chain="${chain},${post}"
   local graph="[0:v]${chain},${grade},split[f][b];[b]reverse[rv];[f][rv]concat=n=2:v=1:a=0,format=yuv420p[v]"
   ffmpeg -v error -y -loop 1 -framerate 24 -t "$dur" -i "$SRC/$file" -filter_complex "$graph" -map "[v]" -an \
     -c:v libvpx-vp9 -b:v 0 -crf 42 -row-mt 1 -deadline good -cpu-used 2 "$OUT/$name.webm"
@@ -94,3 +104,4 @@ make frost-wood conifer.webm            4     6    ""                           
 # From a still photograph (the site author's own).
 # name   file       crop (16:9 band)        push towards  dur  grade
 make_still swan  swan.jpg   "crop=1500:844:0:1150"  810 590       8    "$FROST"
+make_still blur  flock.jpg  "crop=2000:1125:0:100"  854 480       9    "$MIST"   drift "$GHOST"

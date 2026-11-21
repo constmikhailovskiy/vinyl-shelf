@@ -35,6 +35,7 @@ export const LOOPS: Loop[] = [
   { id: "frost-wood", credit: "Wila in freezing fog · Extemporalist · public domain (CC0) · altered",
     href: "https://commons.wikimedia.org/wiki/File:Okanagan_Wila_wafting_on_branches_in_freezing_fog.webm" },
   { id: "swan", credit: "Swan on the lake · photograph by the site's author · altered" },
+  { id: "blur", credit: "In motion · photograph by the site's author · altered" },
 ];
 
 export function pickLoop(random: () => number = Math.random): Loop {

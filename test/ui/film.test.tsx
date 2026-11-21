@@ -58,4 +58,12 @@ describe("film credits", () => {
     const credit = getByText(/Swan on the lake/);
     expect(credit.closest("a")).toBeNull();
   });
+
+  it("includes the blurred-motion study, also the site author's own, credited without a link", () => {
+    reducedMotion(false);
+    const i = LOOPS.findIndex((l) => l.id === "blur");
+    expect(i).toBeGreaterThanOrEqual(0);
+    const { getByText } = render(<FilmBackdrop random={() => (i + 0.5) / LOOPS.length} />);
+    expect(getByText(/In motion · photograph by the site's author/).closest("a")).toBeNull();
+  });
 });

@@ -34,6 +34,7 @@ about 0.3–0.6 and lift the blacks a little. *Ghost*: each frame laid over the 
 
 | Loop | Source | Author | Segment | Treatment |
 | --- | --- | --- | --- | --- |
+| blur | A flock in camera-blurred motion (landscape photo) | the site's author | 16:9 band, whole width | still made into 9 s: sideways drift along the streaks at 1.2x, ghost, drifting grain, faint breathing light, *mist* grade (frost with lifted mid-tones) |
 | swan | A swan on the lake below a forest wall (portrait photo) | the site's author | 16:9 band through the shore and the swan | still made into 8 s: ~13% push-in towards the swan, drifting grain, faint breathing light, *frost* grade (cold grey, whites at ~0.5) |
 
 The CC BY loops are shared under the same licences as their sources' terms allow; the on-page credit links to
