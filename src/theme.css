@@ -301,9 +301,8 @@ button { font: inherit; color: inherit; }
   .hero h1 { flex-wrap: nowrap; font-size: clamp(40px, 12.5vw, 56px); }
   .hero h1 svg { width: 0.7em !important; height: 0.7em !important; }
   .row { min-height: 72px; font-size: 24px; }
-  .steps { grid-template-columns: 1fr; }
-  .steps > * { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; padding: 10px var(--gutter); border-right: 0; border-bottom: 1px solid var(--rule); }
-  .steps > * > :last-child { flex-basis: 100%; padding-left: 28px; }
+  /* Phones: the rows above already offer both ways in; the 01-03 explainer is hidden to keep the start short. */
+  .steps { display: none; }
 }
 @media (max-width: 640px) {
   .record-side .record-title { padding: 4px 0 6px; border-bottom: 0; }
