@@ -38,6 +38,14 @@ export async function fetchMeta(a: Pick<Album, "artist" | "title" | "deezerAlbum
   return (await res.json()) as Meta;
 }
 
+/** One Deezer album by id (a suggestion's page opened by link or reload); null when Deezer has none. */
+export async function fetchAlbum(deezerId: string): Promise<Album | null> {
+  const res = await fetch(`/api/album/${encodeURIComponent(deezerId)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`album lookup ${res.status}`);
+  return ((await res.json()) as { album: Album | null }).album;
+}
+
 /** Albums to add to the shelf, from Deezer via our Worker. Throws when the search fails. */
 export async function searchAlbums(query: string): Promise<Album[]> {
   const res = await fetch(`/api/search?${new URLSearchParams({ q: query })}`);
