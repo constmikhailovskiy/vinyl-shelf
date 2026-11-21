@@ -84,6 +84,13 @@ describe("RecordView", () => {
     release();
   });
 
+  it("on any Molly Nilsson record, a moon cycles its phases instead (Hey Moon)", () => {
+    api.hold = new Promise<void>(() => {});
+    renderRecord({ ...heaven, id: "discogs:6", artist: "Molly Nilsson", title: "Zenith", discogsReleaseId: 6 });
+    const loaders = screen.getAllByRole("status");
+    for (const l of loaders) expect(l.querySelector("[data-egg='moon']")).not.toBeNull();
+  });
+
   it("keeps the spinning record for every other album", () => {
     api.hold = new Promise<void>(() => {});
     renderRecord(heaven);

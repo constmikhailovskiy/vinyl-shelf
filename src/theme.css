@@ -498,3 +498,9 @@ button.row.secondary { color: var(--muted); }
 .csv-import { cursor: pointer; }
 .csv-import.dragging { color: var(--fg); border-color: var(--accent); background: var(--card); }
 label.empty-action { cursor: pointer; }
+/* Easter egg loader (Molly Nilsson, "Hey Moon"): the shadow crosses the moon, full to new to full. */
+.moon { flex: none; overflow: visible; }
+.moon-shadow { animation: moonPhase 6s linear infinite; }
+.moon-star { animation: ember 2.4s ease-in-out infinite; }
+@keyframes moonPhase { from { transform: translateX(-42px); } to { transform: translateX(42px); } }
+@media (prefers-reduced-motion: reduce) { .moon-shadow { animation: none; transform: translateX(20px); } .moon-star { animation: none; } }
