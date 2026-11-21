@@ -11,4 +11,8 @@ export interface Env {
   SHARE_LIMITER?: RateLimit;
   /** Site-wide daily cap on share creates and updates (default 100), to protect the free KV write quota. */
   SHARE_WRITES_PER_DAY?: string;
+  /** Link this phone: synced copies and pairing codes (D1). */
+  DB?: D1Database;
+  /** Sync routes: 60 requests a minute per visitor. */
+  SYNC_LIMITER?: RateLimit;
 }

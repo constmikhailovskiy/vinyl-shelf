@@ -15,6 +15,7 @@ import { anthropicLlm, type Llm } from "./llm";
 import { getCandidates, rankRecs } from "./recs";
 import { shareRoutes } from "./shareRoutes";
 import { findArticle } from "./wikipedia";
+import { registerSyncRoutes } from "./syncRoutes";
 
 const DAY = 24 * 60 * 60;
 // Reserved before every model call, so a failed counter write means "no call", never "free call".
@@ -25,6 +26,8 @@ const RESERVE_USD = 0.0005;
 export interface Deps {
   fetch?: FetchFn;
   llm?: (env: Env) => Llm;
+  /** The clock for sync codes (tests move it). */
+  now?: () => Date;
 }
 
 async function readSection<T>(kv: KVNamespace, key: string): Promise<Section<T> | null> {
@@ -45,6 +48,7 @@ export function createApp(deps: Deps = {}) {
 
   app.get("/api/health", (c) => c.json({ ok: true }));
   app.route("/api/shares", shareRoutes());
+  registerSyncRoutes(app, deps.now);
 
   /**
    * 20 uncached lookups a minute per visitor (cached answers are free and never limited).

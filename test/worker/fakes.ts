@@ -1,4 +1,5 @@
 import type { Env } from "../../worker/env";
+import { fakeD1 } from "./d1";
 
 /** In-memory stand-in for a KV namespace (get, put with metadata and TTL, delete, list by prefix). */
 export function fakeKv() {
@@ -39,6 +40,7 @@ export function fakeKv() {
 export function fakeEnv(overrides: Partial<Env> = {}): Env & { KV: ReturnType<typeof fakeKv> } {
   return {
     KV: fakeKv(),
+    DB: fakeD1(),
     ASSETS: {} as Fetcher,
     ANTHROPIC_API_KEY: "test",
     DISCOGS_TOKEN: "test",
