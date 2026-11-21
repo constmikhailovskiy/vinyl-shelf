@@ -5,7 +5,7 @@ import { fetchCover } from "./api";
 import { coverColor, resolveCover, type CoverDeps } from "./covers";
 import { createRateQueue } from "./queue";
 import { fillMeta } from "./meta";
-import { getCover, loadShelf, mergeAlbums, patchAlbum, removeAlbum, saveShelf, setCover } from "./store";
+import { getCover, loadShelf, mergeAlbums, onShelfChange, patchAlbum, removeAlbum, saveShelf, setCover } from "./store";
 
 
 // About 4 lookups a second: a 150-record import fills in within a minute, well under Deezer's limits.
@@ -95,6 +95,9 @@ export function useShelf() {
     setVersion((v) => v + 1);
     return { added: ids.size - existing, existing };
   }, []);
+
+  // Saves made elsewhere ("Got it" on a record page, "I own it" on the wishlist) show up without a reload.
+  useEffect(() => onShelfChange(() => { loadShelf().then(setAlbums).catch(() => {}); }), []);
 
   const resolved = albums.filter((a) => attempted.has(a.id)).length;
   return { albums, covers, resolved, loaded, remove, add, importAll };
