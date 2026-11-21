@@ -7,6 +7,7 @@ import { SharedShelfPage } from "./components/SharedShelfPage";
 import { LikedPage } from "./components/LikedPage";
 import { PrivacyPage } from "./components/PrivacyPage";
 import { WishlistPage } from "./components/WishlistPage";
+import { SyncProvider } from "./lib/sync/useSync";
 import "./theme.css";
 
 /** The route table, without a router: the app wraps it in BrowserRouter, tests in MemoryRouter. */
@@ -29,7 +30,9 @@ export function AppRoutes() {
 export function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      <SyncProvider>
+        <AppRoutes />
+      </SyncProvider>
     </BrowserRouter>
   );
 }

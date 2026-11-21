@@ -20,6 +20,7 @@ import { useWishActions } from "../lib/useWishActions";
 import { readPhoneView, readPref, readSavedPref, writePref } from "../lib/prefs";
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 import { count } from "../lib/plural";
+import { useSync } from "../lib/sync/useSync";
 
 export type View = "spines" | "grid" | "crate";
 type DeskView = Exclude<View, "crate">;
@@ -168,6 +169,7 @@ export function ShelfView({
 
 export function ShelfPage() {
   const shelf = useShelf();
+  const { status: syncStatus } = useSync();
   const wishActions = useWishActions();
   const adding = useLocation().search.includes("add=1");
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
@@ -201,9 +203,14 @@ export function ShelfPage() {
             actions={<SharePanel albums={shelf.albums} />}
             importer={<CsvImport id="collection-file" title="Import from Discogs" name="Import your Discogs collection"
               onFile={(f) => void importFile(f)} />}
-            notice={note && (note.error
+            notice={<>
+              {(syncStatus === "offline" || syncStatus === "error") && (
+                <p className="wish-import-note mono muted" role="status">Sync paused: couldn't reach the server. Retrying.</p>
+              )}
+              {note && (note.error
               ? <p className="row-error" role="alert">{note.text}</p>
               : <p className="wish-import-note mono muted" role="status">{note.text}</p>)}
+            </>}
             wish={wishActions}
           />
         )}
