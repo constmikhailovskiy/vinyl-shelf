@@ -299,7 +299,7 @@ button { font: inherit; color: inherit; }
 
   .hero { padding-top: 32px; }
   .hero h1 { flex-wrap: nowrap; font-size: clamp(40px, 12.5vw, 56px); }
-  .hero h1 svg { width: 0.7em !important; height: 0.7em !important; }
+  .hero h1 .platter { width: 0.7em; height: 0.7em; }
   .row { min-height: 72px; font-size: 24px; }
   /* Phones: the rows above already offer both ways in; the 01-03 explainer is hidden to keep the start short. */
   .steps { display: none; }
@@ -389,10 +389,9 @@ button { font: inherit; color: inherit; }
 .footer a { color: var(--fg); margin-left: 12px; }
 
 /* Hover: the record turns at 33⅓ rpm. The vinyl, the header logo and the mark beside "Your records". */
-.vinyl-spin, .wordmark svg, .hero h1 svg { transform-box: fill-box; transform-origin: center; }
-.vinyl:hover .vinyl-spin, .wordmark:hover svg, .hero h1 svg:hover { animation: spin33 1.8s linear infinite; }
-.hero h1 svg { pointer-events: auto; }
-@media (prefers-reduced-motion: reduce) { .vinyl:hover .vinyl-spin, .wordmark:hover svg, .hero h1 svg:hover { animation: none; } }
+.vinyl-spin, .wordmark svg { transform-box: fill-box; transform-origin: center; }
+.vinyl:hover .vinyl-spin, .wordmark:hover svg { animation: spin33 1.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .vinyl:hover .vinyl-spin, .wordmark:hover svg { animation: none; } }
 
 /* Phones: the film credit moves from the top overlay to a quiet line at the bottom of the start page
    (CC BY needs the credit, but it shouldn't sit under the header). */
@@ -515,3 +514,22 @@ label.empty-action { cursor: pointer; }
 .rec-open[aria-busy="true"] { opacity: .6; }
 .wish-face { display: flex; flex-direction: column; gap: 12px; color: inherit; text-decoration: none; }
 .wish-face:hover .cell-text i { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+
+/* The headline's record, played like a turntable. JS sets --angle (deg), --lift (0 still … 1 at 33⅓ rpm) and
+   --wobble (the warp, -1 … 1). The disc turns; the sheen and the tilt don't turn with it. */
+.platter { position: relative; display: inline-block; flex: none; width: 0.78em; height: 0.78em; perspective: 5em;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.platter-tilt { position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: rotateX(calc(var(--lift, 0) * 34deg + var(--wobble, 0) * 2deg)) rotateY(calc(var(--lift, 0) * -10deg)); }
+.platter-disc { position: absolute; inset: 0; transform: rotate(calc(var(--angle, 0) * 1deg)); }
+.platter-disc svg { display: block; width: 100%; height: 100%; }
+.platter-sheen { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  /* Light and dark bands, as a lamp reflects off grooves: they stay put while the disc turns under them. */
+  background: conic-gradient(from 200deg, rgba(0,0,0,.16) 0deg, rgba(255,255,255,.42) 26deg, rgba(0,0,0,.12) 60deg,
+    transparent 95deg, rgba(0,0,0,.16) 180deg, rgba(255,255,255,.3) 206deg, rgba(0,0,0,.12) 240deg, transparent 275deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 16%, #000 17% 97%, transparent 98%);
+  mask: radial-gradient(circle, transparent 0 16%, #000 17% 97%, transparent 98%);
+  opacity: calc(.35 + var(--lift, 0) * .65); }
+.platter-shadow { position: absolute; left: 6%; right: 6%; bottom: -14%; height: 22%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); filter: blur(1.5px);
+  opacity: var(--lift, 0); transform: scaleX(calc(.85 + var(--lift, 0) * .15)); }

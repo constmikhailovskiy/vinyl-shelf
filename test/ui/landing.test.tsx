@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -110,5 +110,31 @@ describe("Landing", () => {
     renderLanding();
     expect(screen.getByRole("heading", { name: "Your records" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Start from scratch/ })).toHaveAttribute("href", "/shelf?add=1");
+  });
+
+  it("the record by the headline plays like a turntable: spins up on hover, coasts on leave, taps toggle on phones", () => {
+    renderLanding();
+    const platter = document.querySelector(".hero .platter") as HTMLElement;
+    expect(platter).not.toBeNull();
+    expect(platter.querySelector(".platter-sheen")).not.toBeNull(); // the light stays put while the grooves turn
+    fireEvent.pointerEnter(platter, { pointerType: "mouse" });
+    expect(platter.dataset.motor).toBe("on");
+    fireEvent.pointerLeave(platter, { pointerType: "mouse" });
+    expect(platter.dataset.motor).toBe("off");
+    fireEvent.click(platter);
+    expect(platter.dataset.motor).toBe("on");
+    fireEvent.click(platter);
+    expect(platter.dataset.motor).toBe("off");
+  });
+
+  it("keeps the record still for people who prefer reduced motion", () => {
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {} })) as never;
+    try {
+      renderLanding();
+      const platter = document.querySelector(".hero .platter") as HTMLElement;
+      fireEvent.pointerEnter(platter, { pointerType: "mouse" });
+      expect(platter.dataset.motor).toBe("off");
+    } finally { window.matchMedia = mm; }
   });
 });

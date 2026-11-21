@@ -4,7 +4,7 @@ import { readCollection } from "../lib/csv";
 import { loadShelf, mergeAlbums, saveShelf } from "../lib/store";
 import { FilmBackdrop } from "./FilmBackdrop";
 import { Header } from "./Header";
-import { Mark } from "./Mark";
+import { HeroPlatter } from "./HeroPlatter";
 import { count as plural } from "../lib/plural";
 
 
@@ -51,7 +51,7 @@ export function Landing() {
       <section className="hero">
         <h1 aria-label="Your records">
           Your records
-          <Mark size="0.78em" fine />
+          <HeroPlatter />
         </h1>
         <p>Build your shelf record by record, or bring it over from Discogs. Every record gets its real cover, a few facts, and albums you don't own yet.</p>
       </section>
