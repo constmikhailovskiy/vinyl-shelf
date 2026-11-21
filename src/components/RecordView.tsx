@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { colorFromString } from "../../shared/normalize";
 import type { Album, CoverInfo, Details, FactsData, Rec, Section } from "../../shared/types";
@@ -30,9 +30,10 @@ function RecCard({ rec, wish, onOpen }: { rec: Rec; wish?: WishForRecs | undefin
   const [img, setImg] = useState<string | null>(null);
   const [wishState, setWishState] = useState<"idle" | "busy" | "nomatch">("idle");
   const [openState, setOpenState] = useState<"idle" | "busy" | "nomatch">("idle");
-  // The whole card opens the album's page (looked up on Deezer on tap); the Wish button inside keeps its own job.
-  async function open(e: { target: EventTarget }) {
-    if ((e.target as Element).closest(".rec-wish") || openState === "busy") return;
+  // The cover and text are one button that opens the album's page (looked up on Deezer on tap); the Wish button is
+  // its sibling, never inside it, so both stay reachable for screen readers and keyboards.
+  async function open() {
+    if (openState === "busy") return;
     setOpenState("busy");
     try { setOpenState((await onOpen(rec)) === "nomatch" ? "nomatch" : "idle"); } catch { setOpenState("nomatch"); }
   }
@@ -52,12 +53,13 @@ function RecCard({ rec, wish, onOpen }: { rec: Rec; wish?: WishForRecs | undefin
   }
 
   return (
-    <div className="rec clickable" role="link" tabIndex={0} aria-label={`Open ${rec.title} by ${rec.artist}`}
-      aria-busy={openState === "busy"} onClick={(e) => void open(e)}
-      onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) void open(e); }}>
-      {img ? <img src={img} alt={`${rec.title} by ${rec.artist}`} loading="lazy" />
-        : <div className="placeholder" aria-hidden="true" style={{ background: tone.color }} />}
-      <span className="rec-name"><span className="cell-artist">{rec.artist}</span><i>{rec.title}</i></span>
+    <div className="rec">
+      <button type="button" className="rec-open" aria-label={`Open ${rec.title} by ${rec.artist}`}
+        aria-busy={openState === "busy"} onClick={() => void open()}>
+        {img ? <img src={img} alt="" loading="lazy" />
+          : <span className="placeholder" aria-hidden="true" style={{ background: tone.color }} />}
+        <span className="rec-name"><span className="cell-artist">{rec.artist}</span><i>{rec.title}</i></span>
+      </button>
       <span className="muted rec-why">{rec.why}</span>
       {wish && (wish.has(rec) ? (
         <span className="mono muted rec-wished">Wished ✓</span>
@@ -67,10 +69,10 @@ function RecCard({ rec, wish, onOpen }: { rec: Rec; wish?: WishForRecs | undefin
             disabled={wishState === "busy"} onClick={() => void wishIt()}>
             ＋ Wish
           </button>
-          {wishState === "nomatch" && <span className="muted rec-nomatch">Couldn't find this one to wish for</span>}
+          {wishState === "nomatch" && <span className="muted rec-nomatch" role="status">Couldn't find this one to wish for</span>}
         </span>
       ))}
-      {openState === "nomatch" && <span className="muted rec-nomatch">Couldn't find this one</span>}
+      {openState === "nomatch" && <span className="muted rec-nomatch" role="status">Couldn't find this one</span>}
     </div>
   );
 }
@@ -91,6 +93,8 @@ export interface RecordViewProps {
    * fun facts and suggestions come from the language model, so they are never asked for an album nobody kept.
    */
   place?: Place;
+  /** The viewer's wishes, so a suggestion they wished under another id opens their copy. */
+  wishes?: Album[];
   onAddShelf?: () => Promise<void>;
   onAddWish?: () => Promise<void>;
   /** "Got it": the wish moves to the shelf; the page stays and becomes a shelf page. */
@@ -99,7 +103,8 @@ export interface RecordViewProps {
 }
 
 export function RecordView({
-  album, cover, shelf, onRemove, backTo = "/shelf", backLabel, wish, place = "shelf", onAddShelf, onAddWish, onTake, onRemoveWish,
+  album, cover, shelf, onRemove, backTo = "/shelf", backLabel, wish, place = "shelf", wishes, onAddShelf, onAddWish, onTake,
+  onRemoveWish,
 }: RecordViewProps) {
   const saved = place !== "none";
   const navigate = useNavigate();
@@ -177,9 +182,20 @@ export function RecordView({
   async function openRec(r: Rec): Promise<"opened" | "nomatch"> {
     const found = await findRecAlbum(r);
     if (!found) return "nomatch";
-    const { copy } = placeOf(found, shelf, []);
+    const { copy } = placeOf(found, shelf, wishes ?? []);
     navigate(recordPath(copy ?? found), { state: { album: copy ?? found, from: here } });
     return "opened";
+  }
+
+  // One list action at a time: two quick taps (Add to shelf, then Add to wishlist) could otherwise land the album in
+  // both lists, since each reads the other list before the first write lands.
+  const acting = useRef(false);
+  const [busy, setBusy] = useState(false);
+  async function act(fn?: () => Promise<void>) {
+    if (!fn || acting.current) return;
+    acting.current = true;
+    setBusy(true);
+    try { await fn(); } finally { acting.current = false; setBusy(false); }
   }
 
   async function remove() {
@@ -218,16 +234,17 @@ export function RecordView({
         {place === "shelf" && onRemove && <button type="button" className="ghost" onClick={remove}>Remove from shelf</button>}
         {place === "wishlist" && (
           <div className="record-actions">
-            {onTake && <button type="button" className="pill-btn on" onClick={() => void onTake()}>Got it</button>}
+            {onTake && <button type="button" className="pill-btn on" disabled={busy} onClick={() => void act(onTake)}>Got it</button>}
             {onRemoveWish && (
-              <button type="button" className="ghost" onClick={async () => { await onRemoveWish(); navigate(backTo); }}>Remove from wishlist</button>
+              <button type="button" className="ghost" disabled={busy}
+                onClick={() => void act(async () => { await onRemoveWish(); navigate(backTo); })}>Remove from wishlist</button>
             )}
           </div>
         )}
         {place === "none" && (
           <div className="record-actions">
-            {onAddShelf && <button type="button" className="pill-btn on" onClick={() => void onAddShelf()}>Add to shelf</button>}
-            {onAddWish && <button type="button" className="ghost" onClick={() => void onAddWish()}>Add to wishlist</button>}
+            {onAddShelf && <button type="button" className="pill-btn on" disabled={busy} onClick={() => void act(onAddShelf)}>Add to shelf</button>}
+            {onAddWish && <button type="button" className="ghost" disabled={busy} onClick={() => void act(onAddWish)}>Add to wishlist</button>}
           </div>
         )}
       </aside>

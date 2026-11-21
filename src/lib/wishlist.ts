@@ -7,6 +7,14 @@ import { loadShelf, saveShelf, WISHLIST, type StoredWish } from "./store";
 export type Wish = StoredWish;
 
 const MAX = 500;
+
+/** Wishes changed in this tab (added, removed, imported): every page reading the wishlist reloads. */
+export const WISHLIST_CHANGED = "vs:wishlist-changed";
+const changed = () => { try { window.dispatchEvent(new Event(WISHLIST_CHANGED)); } catch { /* not in a browser */ } };
+export function onWishlistChange(fn: () => void): () => void {
+  window.addEventListener(WISHLIST_CHANGED, fn);
+  return () => window.removeEventListener(WISHLIST_CHANGED, fn);
+}
 const key = (a: Pick<Album, "artist" | "title">) => albumKey(a.artist, a.title);
 
 /** Newest wished first. */
@@ -24,6 +32,7 @@ export async function addWish(a: Album): Promise<"added" | "owned" | "wished" | 
   if (isWished(list, a)) return "wished";
   if (list.length >= MAX) return "full";
   await set(WISHLIST, [...list, { ...a, wishedAt: new Date().toISOString() }]);
+  changed();
   return "added";
 }
 
@@ -52,7 +61,7 @@ export async function importWishes(albums: Album[]): Promise<WishImport> {
       r.added++;
     }
   }
-  if (added.length) await set(WISHLIST, [...list, ...added]);
+  if (added.length) { await set(WISHLIST, [...list, ...added]); changed(); }
   return r;
 }
 
@@ -64,6 +73,7 @@ export async function patchWish(id: string, patch: Partial<Album>): Promise<void
 
 export async function removeWish(id: string): Promise<void> {
   await set(WISHLIST, ((await get<Wish[]>(WISHLIST)) ?? []).filter((w) => w.id !== id));
+  changed();
 }
 
 /** "Got it": the record goes onto the shelf, dated today; saveShelf takes it off the wishlist. */

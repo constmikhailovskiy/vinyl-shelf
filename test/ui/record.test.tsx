@@ -303,8 +303,18 @@ describe("RecordView", () => {
     api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
     api.search = [{ ...heaven, id: "deezer:3", artist: "Lush", title: "Spooky", discogsReleaseId: undefined, deezerAlbumId: 3 } as Album];
     renderWithProbe();
-    await userEvent.click(await screen.findByRole("link", { name: "Open Spooky by Lush" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open Spooky by Lush" }));
     expect(await screen.findByTestId("probe")).toHaveTextContent("/r/deezer-3 · Spooky · /r/x");
+  });
+
+  it("keeps the Wish button beside the open control, never inside it (screen readers reach both)", async () => {
+    api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
+    const wish = { has: () => false, addRec: vi.fn(async () => "added" as const) };
+    renderWithProbe(wish);
+    const opener = await screen.findByRole("button", { name: "Open Spooky by Lush" });
+    const wishBtn = screen.getByRole("button", { name: "Wish for Spooky by Lush" });
+    expect(opener.contains(wishBtn)).toBe(false);
+    expect(opener.querySelector("button, a, [role=link]")).toBeNull();
   });
 
   it("tapping ＋ Wish inside a suggestion wishes, without opening it", async () => {
@@ -319,8 +329,8 @@ describe("RecordView", () => {
   it("says so when a suggestion can't be found on Deezer, and stays", async () => {
     api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
     renderWithProbe();
-    await userEvent.click(await screen.findByRole("link", { name: "Open Spooky by Lush" }));
-    expect(await screen.findByText("Couldn't find this one")).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Open Spooky by Lush" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Couldn't find this one");
     expect(screen.queryByTestId("probe")).toBeNull();
   });
 

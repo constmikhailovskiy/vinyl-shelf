@@ -507,10 +507,11 @@ label.empty-action { cursor: pointer; }
 /* Record page: Add to shelf / Add to wishlist, or Got it / Remove from wishlist. */
 .record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .record-unsaved { margin: 0; }
-/* Suggestions open their album's page. */
-.rec.clickable { cursor: pointer; }
-.rec.clickable:hover .rec-name { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-.rec.clickable:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.rec[aria-busy="true"] { opacity: .6; }
+/* Suggestions: cover and name are one button that opens the album's page; Wish sits beside it. */
+.rec-open { display: flex; flex-direction: column; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  text-align: left; cursor: pointer; }
+.rec-open:hover .rec-name { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.rec-open:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.rec-open[aria-busy="true"] { opacity: .6; }
 .wish-face { display: flex; flex-direction: column; gap: 12px; color: inherit; text-decoration: none; }
 .wish-face:hover .cell-text i { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }

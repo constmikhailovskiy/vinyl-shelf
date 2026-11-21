@@ -7,13 +7,16 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Album } from "../../shared/types";
 
-const net = vi.hoisted(() => ({ album: null as unknown, albumCalls: [] as string[], factsCalls: 0, meta: { originalYear: 1993, label: "Creation Records" } }));
+const net = vi.hoisted(() => ({
+  album: null as unknown, albumCalls: [] as string[], factsCalls: 0, meta: { originalYear: 1993, label: "Creation Records" },
+  recs: { status: "empty" } as unknown, search: [] as unknown[],
+}));
 vi.mock("../../src/lib/api", () => ({
   fetchDetails: async () => ({ status: "empty" }),
   fetchFacts: async () => { net.factsCalls++; return { status: "empty" }; },
-  fetchRecs: async () => ({ status: "empty" }),
+  fetchRecs: async () => net.recs,
   fetchCover: async () => null,
-  searchAlbums: async () => [],
+  searchAlbums: async () => net.search,
   fetchMeta: async () => net.meta,
   fetchAlbum: async (id: string) => { net.albumCalls.push(id); if (net.album === "fail") throw new Error("down"); return net.album; },
 }));
@@ -30,7 +33,7 @@ const souvlaki = dz(5, "Slowdive", "Souvlaki");
 const open = (path: string, state?: unknown) =>
   render(<MemoryRouter initialEntries={[state ? { pathname: path, state } : path]}><AppRoutes /></MemoryRouter>);
 
-beforeEach(async () => { await clear(); net.album = null; net.albumCalls = []; net.factsCalls = 0; });
+beforeEach(async () => { await clear(); net.album = null; net.albumCalls = []; net.factsCalls = 0; net.recs = { status: "empty" }; net.search = []; });
 
 describe("record page for any album", () => {
   it("a wish opens with Got it; Got it turns it into a shelf page in place", async () => {
@@ -90,5 +93,29 @@ describe("record page for any album", () => {
     open("/r/deezer-5");
     expect(await screen.findByRole("link", { name: /Wishlist/ , current: false })).toBeInTheDocument();
     expect(document.querySelector(".record .back")).toHaveAttribute("href", "/wishlist");
+  });
+
+  it("a suggestion wished with ＋ Wish opens as a wish (Got it), in the same visit", async () => {
+    await saveShelf([owned]);
+    net.recs = { status: "ok", data: { recs: [{ artist: "Slowdive", title: "Souvlaki", why: "w" }] } };
+    net.search = [souvlaki];
+    open("/r/discogs-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Wish for Souvlaki by Slowdive" }));
+    await screen.findByText("Wished ✓");
+    await userEvent.click(screen.getByRole("button", { name: "Open Souvlaki by Slowdive" }));
+    expect(await screen.findByRole("button", { name: "Got it" })).toBeInTheDocument();
+  });
+
+  it("quick taps on Add to shelf and Add to wishlist never put the album in both lists", async () => {
+    open("/r/deezer-5", { album: souvlaki });
+    const toShelf = await screen.findByRole("button", { name: "Add to shelf" });
+    const toWish = screen.getByRole("button", { name: "Add to wishlist" });
+    toShelf.click();
+    toWish.click();
+    await new Promise((r) => setTimeout(r, 100));
+    const onShelf = (await loadShelf()).some((a) => a.title === "Souvlaki");
+    const wished = (await loadWishlist()).some((a) => a.title === "Souvlaki");
+    expect(onShelf && wished).toBe(false);
+    expect(onShelf || wished).toBe(true);
   });
 });

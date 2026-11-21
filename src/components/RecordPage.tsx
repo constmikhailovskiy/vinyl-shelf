@@ -70,7 +70,7 @@ export function RecordPage() {
   if (album) {
     body = (
       <RecordView
-        album={album} cover={cover} shelf={shelf.albums} wish={wish} place={place} backTo={backTo}
+        album={album} cover={cover} shelf={shelf.albums} wishes={wishlist.wishes} wish={wish} place={place} backTo={backTo}
         {...(backLabel ? { backLabel } : {})}
         onRemove={shelf.remove}
         onAddShelf={async () => { await shelf.add({ ...album, dateAdded: new Date().toISOString() }); }}

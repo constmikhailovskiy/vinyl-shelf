@@ -3,7 +3,7 @@ import type { Album, CoverInfo } from "../../shared/types";
 import { fillMeta } from "./meta";
 import { getCover, loadShelf, onShelfChange, setCover } from "./store";
 import { findCoverWith } from "./useShelf";
-import { addWish, importWishes, loadWishlist, patchWish, removeWish, takeWish, type Wish } from "./wishlist";
+import { addWish, importWishes, loadWishlist, onWishlistChange, patchWish, removeWish, takeWish, type Wish } from "./wishlist";
 
 /** The owner's wishlist with covers (same cover cache as the shelf, keyed by the record's own id). */
 export function useWishlist() {
@@ -23,7 +23,12 @@ export function useWishlist() {
   }, []);
 
   // A save to the shelf can take records off the wishlist ("I own it", an import): show that straight away.
-  useEffect(() => { void reload(); return onShelfChange(() => { void reload(); }); }, [reload]);
+  useEffect(() => {
+    void reload();
+    const offShelf = onShelfChange(() => { void reload(); });
+    const offWishes = onWishlistChange(() => { void reload(); }); // a ＋ Wish elsewhere on the page shows here too
+    return () => { offShelf(); offWishes(); };
+  }, [reload]);
 
   // Not cancelled on a re-run: each id is looked up once, and a lookup still running finishes its own record.
   useEffect(() => {

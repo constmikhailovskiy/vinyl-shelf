@@ -3,7 +3,7 @@ import { albumKey } from "../../shared/normalize";
 import type { Album, Rec } from "../../shared/types";
 import { searchAlbums } from "./api";
 import { onShelfChange } from "./store";
-import { addWish, isWished, loadWishlist, type Wish } from "./wishlist";
+import { addWish, isWished, loadWishlist, onWishlistChange, type Wish } from "./wishlist";
 
 /**
  * Wishing from anywhere: search results and suggestions (also on a friend's shared record page, into *your* wishlist).
@@ -23,7 +23,9 @@ export function useWishActions() {
   }, []);
   useEffect(() => {
     reload().catch(() => {});
-    return onShelfChange(() => { reload().catch(() => {}); }); // a record reaching the shelf leaves the wishlist
+    const offShelf = onShelfChange(() => { reload().catch(() => {}); }); // a record reaching the shelf leaves the wishlist
+    const offWishes = onWishlistChange(() => { reload().catch(() => {}); }); // wishes added or removed on another part of the page
+    return () => { offShelf(); offWishes(); };
   }, [reload]);
 
   const has = useCallback((a: { artist: string; title: string }) => isWished(wishes, a), [wishes]);
