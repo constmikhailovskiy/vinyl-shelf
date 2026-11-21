@@ -44,9 +44,10 @@ export function WishlistView({ items, covers, mode }: { items: SharedAlbum[]; co
             </div>
             {mode.kind === "owner" && (
               mode.taken.has(a.id) ? <p className="wish-note mono">On your shelf ✓</p> : (
+                // One split control at the foot of the card: fits two narrow phone columns on one line.
                 <div className="wish-actions">
-                  <button type="button" className="pill-btn on" onClick={() => mode.onTake(a.id)}>Got it</button>
-                  <button type="button" className="ghost" onClick={() => mode.onRemove(a.id)}>Remove</button>
+                  <button type="button" className="wish-take" onClick={() => mode.onTake(a.id)}>Got it</button>
+                  <button type="button" className="wish-remove" onClick={() => mode.onRemove(a.id)}>Remove</button>
                 </div>
               )
             )}

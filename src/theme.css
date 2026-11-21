@@ -437,8 +437,17 @@ button.row.secondary { color: var(--muted); }
 .add-row.clickable:hover .ghost { color: var(--fg); border-color: var(--accent); }
 /* Wishlist cards */
 .wish-grid { list-style: none; margin: 0; padding: 0; }
-.wish-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.wish-note { margin: 0; font-size: 12px; color: var(--accent); }
+/* Card foot: a slim split pill, Got it filled and Remove quiet, pinned to the bottom so cards in a row line up. */
+.wish-actions { display: grid; grid-template-columns: 1fr 1fr; margin-top: auto; border: 1px solid var(--rule);
+  border-radius: 999px; overflow: hidden; }
+.wish-actions button { min-height: 40px; padding: 0 8px; border: 0; background: transparent; color: var(--muted);
+  font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.wish-actions .wish-take { background: var(--accent); color: var(--on-accent); }
+.wish-actions .wish-take:hover { filter: brightness(1.08); }
+.wish-actions .wish-remove:hover { color: var(--fg); background: var(--card); }
+.wish-actions button:focus-visible { outline: 2px solid var(--fg); outline-offset: -3px; }
+.wish-note { display: flex; align-items: center; justify-content: center; min-height: 42px; margin: auto 0 0;
+  font-size: 12px; color: var(--accent); }
 .add-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .wish-btn { min-height: 36px; font-size: 13px; }
 .rec-wish { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -450,7 +459,8 @@ button.row.secondary { color: var(--muted); }
 .link-btn { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px;
   text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; cursor: pointer; }
 .link-btn:hover { color: var(--fg); text-decoration-color: var(--accent); }
-.claim { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.claim { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: auto; }
+.claim > .pill-btn { width: 100%; min-height: 40px; font-size: 13px; }
 .claim-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--accent); }
 .claim-taken, .claim-note { font-size: 12px; }
 .claim-note { color: var(--accent); }
