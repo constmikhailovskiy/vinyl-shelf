@@ -24,8 +24,6 @@
 			"remote": true
 		}
 	],
-	// 20 model-backed requests a minute per visitor (fun facts and recommendations).
-	// Covers and search are cheap lookups: 300 a minute per visitor, enough for a first import.
 	// Link this phone: synced copies and pairing codes. Tables: migrations/ (npx wrangler d1 migrations apply reshelved --remote).
 	"d1_databases": [
 		{
@@ -33,14 +31,10 @@
 			"database_name": "reshelved",
 			"database_id": "e792679a-ef88-4e18-9ade-877dd257f639",
 			"migrations_dir": "migrations"
-		},
-		{
-			"binding": "reshelved",
-			"database_name": "reshelved",
-			"database_id": "e792679a-ef88-4e18-9ade-877dd257f639",
-			"remote": true
 		}
 	],
+	// 20 model-backed requests a minute per visitor (fun facts and recommendations).
+	// Covers and search are cheap lookups: 300 a minute per visitor, enough for a first import.
 	"ratelimits": [
 		{
 			"name": "RATE_LIMITER",
