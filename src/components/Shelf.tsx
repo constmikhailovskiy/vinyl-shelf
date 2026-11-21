@@ -15,7 +15,7 @@ import { SpinesView } from "./SpinesView";
 
 import { useIsPhone } from "../lib/useIsPhone";
 import { useWishActions } from "../lib/useWishActions";
-import { readPhoneView, readPref, writePref } from "../lib/prefs";
+import { readPhoneView, readPref, readSavedPref, writePref } from "../lib/prefs";
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 
 export type View = "spines" | "grid" | "crate";
@@ -27,6 +27,7 @@ export interface ShelfViewProps {
   resolved: number;
   searchAlbums?: (q: string) => Promise<Album[]>;
   onAdd?: (a: Album) => Promise<void>;
+  onUndoAdd?: (a: Album) => Promise<void>;
   autoFocusSearch?: boolean;
   /** Someone else's shelf: no adding, and view or sort changes are not saved as the viewer's preferences. */
   readOnly?: boolean;
@@ -42,7 +43,7 @@ export interface ShelfViewProps {
 const folded = (q: string) => albumKey("", q).slice(1);
 
 export function ShelfView({
-  albums, covers, resolved, searchAlbums, onAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf", actions, wish,
+  albums, covers, resolved, searchAlbums, onAdd, onUndoAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf", actions, wish,
 }: ShelfViewProps) {
   const [query, setQuery] = useState("");
   // The search opens across the toolbar while it has focus or holds a query; the view switch and pills step aside.
@@ -50,7 +51,9 @@ export function ShelfView({
   const searching = searchFocused || query !== "";
   const isPhone = useIsPhone();
   // A phone and a desktop each remember their own view, so one never changes the other.
-  const [deskView, setDeskView] = useState<DeskView>(() => readPref("vs:view", ["spines", "grid"] as const, "spines"));
+  // Unless chosen, a small shelf opens as a grid: a handful of spines on an empty wall looks lost.
+  const [chosenDeskView, setDeskView] = useState<DeskView | null>(() => readSavedPref("vs:view", ["spines", "grid"] as const));
+  const deskView: DeskView = chosenDeskView ?? (albums.length < 12 ? "grid" : "spines");
   const [phoneView, setPhoneView] = useState<View>(readPhoneView);
   const view: View = isPhone ? phoneView : deskView;
   const [sort, setSort] = useState<SortKey>(() => readPref("vs:sort", ["label", "artist", "year", "added"] as const, "label"));
@@ -108,7 +111,7 @@ export function ShelfView({
           </div>
         </div>
       </div>
-      {!readOnly && searchAlbums && onAdd && <AddSearch query={query} owned={albums} searchAlbums={searchAlbums} onAdd={onAdd} wish={wish} />}
+      {!readOnly && searchAlbums && onAdd && <AddSearch query={query} owned={albums} searchAlbums={searchAlbums} onAdd={onAdd} wish={wish} {...(onUndoAdd ? { onUndoAdd } : {})} />}
       {albums.length === 0 ? (
         <p className="empty">{readOnly ? "This shelf is empty." : "Your shelf is empty. Import a Discogs CSV on the start page, or search above to add records one by one."}</p>
       ) : shown.length === 0 ? (
@@ -146,6 +149,7 @@ export function ShelfPage() {
             resolved={shelf.resolved}
             searchAlbums={searchAlbums}
             onAdd={shelf.add}
+            onUndoAdd={(a) => shelf.remove(a.id)}
             autoFocusSearch={adding}
             actions={<SharePanel albums={shelf.albums} />}
             wish={wishActions.enabled && shelf.albums.length > 0 ? wishActions : undefined}

@@ -56,6 +56,12 @@ describe("Wishlist page", () => {
     expect((await loadShelf()).map((a) => a.title)).toEqual(["Heaven Or Las Vegas"]);
   });
 
+  it("offers a way to wish from the empty state", async () => {
+    await saveShelf([owned]);
+    open("/wishlist");
+    expect(await screen.findByRole("link", { name: "Search for a record to wish for →" })).toHaveAttribute("href", "/shelf?add=1");
+  });
+
   it("shows the empty-state copy", async () => {
     await saveShelf([owned]);
     open("/wishlist");
@@ -106,6 +112,23 @@ describe("header", () => {
     open("/shelf");
     expect(await screen.findByRole("link", { name: "Wishlist" })).toHaveAttribute("href", "/wishlist");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Shelf", "Wishlist", "Add"]);
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Shelf", "Wishlist", "Add a record"]);
+  });
+
+  it("shows Wishlist as soon as the first record lands on the shelf, without leaving the page", async () => {
+    open("/shelf?add=1");
+    await screen.findByRole("link", { name: "Shelf" });
+    expect(screen.queryByRole("link", { name: "Wishlist" })).toBeNull();
+    await saveShelf([owned]);
+    expect(await screen.findByRole("link", { name: "Wishlist" })).toBeInTheDocument();
+  });
+
+  it("marks only one link as the current page while adding", async () => {
+    await saveShelf([owned]);
+    open("/shelf?add=1");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await within(nav).findByRole("link", { name: "Wishlist" });
+    const current = nav.querySelectorAll("[aria-current='page'], .active");
+    expect([...current].map((l) => l.textContent)).toEqual(["Add a record"]);
   });
 });

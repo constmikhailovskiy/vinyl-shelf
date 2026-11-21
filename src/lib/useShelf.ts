@@ -69,15 +69,18 @@ export function useShelf() {
     const next = [...(await loadShelf()).filter((x) => x.id !== a.id), a];
     await saveShelf(next);
     setAlbums(next);
-    // The background loop only walks the shelf it loaded, so look up the new album's cover here.
-    try {
-      const cover = await findCover(a, await getCover(a.id));
-      setCovers((c) => ({ ...c, [a.id]: cover }));
-    } catch {
-      // A source failed; the next visit tries again.
-    }
-    markAttempted(a.id);
-    void fillMeta([a], patchAlbum, patched);
+    // The background loop only walks the shelf it loaded, so look up the new album's cover here: in the background,
+    // so the add is done (and can be undone) as soon as it's saved.
+    void (async () => {
+      try {
+        const cover = await findCover(a, await getCover(a.id));
+        setCovers((c) => ({ ...c, [a.id]: cover }));
+      } catch {
+        // A source failed; the next visit tries again.
+      }
+      markAttempted(a.id);
+      await fillMeta([a], patchAlbum, patched);
+    })();
   }, []);
 
   const resolved = albums.filter((a) => attempted.has(a.id)).length;

@@ -19,7 +19,8 @@ export function LikedPage() {
       <Header />
       <main>
         <div className="toolbar"><div className="toolbar-title"><h1>Liked shelves</h1></div></div>
-        {list && list.length === 0 && <p className="empty">No liked shelves yet.</p>}
+        {list && list.length === 0 && <p className="empty"><span>No liked shelves yet.</span>{" "}
+          <span>Open a friend's shared link and tap Save to Liked Shelves: it will wait for you here.</span></p>}
         {list && list.length > 0 && (
           <ul className="liked-list">
             {list.map((l) => (

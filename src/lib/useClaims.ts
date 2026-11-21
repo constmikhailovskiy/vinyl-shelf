@@ -12,7 +12,14 @@ const readRevealed = (shareId: string) => { try { return sessionStorage.getItem(
  * taps "Planning a present? Show what's taken" (remembered for this link for the session). Before that, only this
  * browser's own claims show, from its own storage.
  */
-export function useClaims(shareId: string, wishlistIds: string[], enabled: boolean): ClaimState {
+/**
+ * A claim this young is kept even when the server's list doesn't show it yet: KV lists catch up within about a
+ * minute. Kept short, because past it a missing claim really means the owner got the record (or it expired).
+ */
+const FRESH_MS = 2 * 60 * 1000;
+
+/** `wishlistIds` is null while the shared shelf is still loading: then nothing local is pruned. */
+export function useClaims(shareId: string, wishlistIds: string[] | null, enabled: boolean): ClaimState {
   const [revealed, setRevealed] = useState(() => readRevealed(shareId));
   const [claimed, setClaimed] = useState<Record<string, string> | null>(null);
   const [mineIds, setMineIds] = useState<Set<string>>(new Set());
@@ -22,8 +29,11 @@ export function useClaims(shareId: string, wishlistIds: string[], enabled: boole
 
   // Our own claims, from this browser: shown even before revealing (it's our own information). A claim on a record
   // that is no longer on the wishlist, or older than 60 days, is forgotten here, without asking the server.
-  const ids = wishlistIds.join("|");
+  // Before the shelf has loaded we don't know what's on the wishlist, so nothing is judged (or a reload would drop
+  // every claim and the friend could never undo theirs).
+  const ids = wishlistIds === null ? null : wishlistIds.join("|");
   const loadLocal = useCallback(async () => {
+    if (ids === null) return;
     const onList = new Set(ids ? ids.split("|") : []);
     const kept: string[] = [];
     for (const c of await loadMyClaims(shareId)) {
@@ -42,6 +52,7 @@ export function useClaims(shareId: string, wishlistIds: string[], enabled: boole
       const ours = new Set<string>();
       for (const entry of await loadMyClaims(shareId) as MyClaim[]) {
         if (await mine(entry, map)) ours.add(entry.albumId);
+        else if (Date.now() - new Date(entry.at).getTime() < FRESH_MS) ours.add(entry.albumId); // list not caught up yet
         else await dropMyClaim(shareId, entry.albumId);
       }
       setMineIds(ours);
@@ -52,7 +63,7 @@ export function useClaims(shareId: string, wishlistIds: string[], enabled: boole
 
   // `enabled` is false on the owner's own link: then nothing is ever asked of the server, whatever the session says.
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || ids === null) return;
     void loadLocal().then(() => { if (revealed) void loadServer(); });
   }, [loadLocal, loadServer, revealed, enabled]);
 

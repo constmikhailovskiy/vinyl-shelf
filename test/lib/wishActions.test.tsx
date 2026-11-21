@@ -54,4 +54,12 @@ describe("useWishActions", () => {
     await result.current.addAlbum(dz(2, "Slowdive", "Souvlaki"));
     await waitFor(() => expect(result.current.has({ artist: "Slowdive", title: "Souvlaki" })).toBe(true));
   });
+
+  it("turns on as soon as the first record lands on the shelf, without a reload", async () => {
+    const { result } = renderHook(() => useWishActions());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(result.current.enabled).toBe(false);
+    await saveShelf([{ id: "deezer:1", artist: "A", title: "B", year: null, labels: [], catalogNos: [], format: "Album", discs: 1, dateAdded: null }]);
+    await waitFor(() => expect(result.current.enabled).toBe(true));
+  });
 });

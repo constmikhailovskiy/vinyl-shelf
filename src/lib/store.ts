@@ -43,6 +43,16 @@ export async function saveShelf(albums: Album[]): Promise<void> {
     const left = wishes.filter((w) => !owned.has(albumKey(w.artist, w.title)));
     if (left.length !== wishes.length) await set(WISHLIST, left);
   }
+  // The header and the wish buttons depend on "does the shelf have a record?": tell them without a reload.
+  try { window.dispatchEvent(new Event(SHELF_CHANGED)); } catch { /* not in a browser */ }
+}
+
+export const SHELF_CHANGED = "vs:shelf-changed";
+
+/** Calls `fn` whenever the shelf is saved in this tab; returns the unsubscribe. */
+export function onShelfChange(fn: () => void): () => void {
+  window.addEventListener(SHELF_CHANGED, fn);
+  return () => window.removeEventListener(SHELF_CHANGED, fn);
 }
 
 export async function removeAlbum(id: string): Promise<Album[]> {

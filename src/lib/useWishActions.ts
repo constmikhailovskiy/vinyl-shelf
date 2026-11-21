@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { albumKey } from "../../shared/normalize";
 import type { Album, Rec } from "../../shared/types";
 import { searchAlbums } from "./api";
-import { loadShelf } from "./store";
+import { loadShelf, onShelfChange } from "./store";
 import { addWish, isWished, loadWishlist, type Wish } from "./wishlist";
 
 /**
@@ -18,7 +18,10 @@ export function useWishActions() {
     setEnabled(shelf.length > 0);
     setWishes(list);
   }, []);
-  useEffect(() => { reload().catch(() => {}); }, [reload]);
+  useEffect(() => {
+    reload().catch(() => {});
+    return onShelfChange(() => { reload().catch(() => {}); }); // turns on with the first record, no reload needed
+  }, [reload]);
 
   const has = useCallback((a: { artist: string; title: string }) => isWished(wishes, a), [wishes]);
 

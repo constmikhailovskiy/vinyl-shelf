@@ -1,4 +1,5 @@
 import { useState, type DragEvent } from "react";
+import { Link } from "react-router-dom";
 import { parseDiscogsCsv } from "../lib/csv";
 import { useWishlist } from "../lib/useWishlist";
 import type { WishImport } from "../lib/wishlist";
@@ -72,7 +73,10 @@ export function WishlistPage() {
           ? <p className="row-error" role="alert">{note.text}</p>
           : <p className="wish-import-note mono muted" role="status">{note.text}</p>)}
         {w.loaded && w.wishes.length === 0 && (
-          <p className="empty">Nothing on your wishlist yet. Add records from search or from a record's suggestions, or import your Discogs wantlist.</p>
+          <div className="empty">
+            <p>Nothing on your wishlist yet. Add records from search or from a record's suggestions, or import your Discogs wantlist.</p>
+            <Link to="/shelf?add=1" className="empty-action">Search for a record to wish for →</Link>
+          </div>
         )}
         {w.wishes.length > 0 && (
           <WishlistView

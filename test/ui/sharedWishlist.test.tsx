@@ -160,6 +160,9 @@ describe("shared wishlist", () => {
     const b = freshId();
     net.shares.set(b, share([w2])); // a fresh page session sees the update
     expect(await loadMyClaims(a)).toHaveLength(1);
+    // Minutes later (a claim seconds old is trusted over the server's list, which may still be catching up).
+    const [mine] = await loadMyClaims(a);
+    await idbSet("myClaims", [{ ...mine!, at: new Date(Date.now() - 5 * 60 * 1000).toISOString() }]);
     document.body.innerHTML = "";
     sessionStorage.setItem(`vs:claims:${a}`, "1");
     render(<MemoryRouter initialEntries={[`/s/${a}`]}><AppRoutes /></MemoryRouter>);

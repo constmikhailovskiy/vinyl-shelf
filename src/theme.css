@@ -477,3 +477,9 @@ button.row.secondary { color: var(--muted); }
 @keyframes spitRoll { to { transform: translateY(-6px); } }
 @keyframes ember { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .spit-roll, .spit-ember { animation: none; } }
+
+/* Search: Undo right where the record was added. */
+.add-undo { display: inline-flex; align-items: center; gap: 12px; flex: none; }
+.empty p { margin: 0 0 16px; }
+.empty-action { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+@media (max-width: 640px) { .nav-more { display: none; } }

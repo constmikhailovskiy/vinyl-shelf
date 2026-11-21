@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { albumKey } from "../../shared/normalize";
 import type { Album } from "../../shared/types";
 
@@ -7,6 +7,8 @@ export interface AddSearchProps {
   owned: Album[];
   searchAlbums(q: string): Promise<Album[]>;
   onAdd(a: Album): Promise<void>;
+  /** Takes back a record added from this list: the row offers Undo, since the whole row is a tap target. */
+  onUndoAdd?(a: Album): Promise<void>;
   /** Present when the shelf has a record: each result can also go on the wishlist. */
   wish?: { has(a: { artist: string; title: string }): boolean; addAlbum(a: Album): Promise<unknown> };
 }
@@ -15,12 +17,15 @@ export interface AddSearchProps {
 const plain = (q: string) => q.replace(/[":]/g, " ").trim();
 
 /** "Add to shelf" results from Deezer for the text typed in the shelf search. */
-export function AddSearch({ query, owned, searchAlbums, onAdd, wish }: AddSearchProps) {
+export function AddSearch({ query, owned, searchAlbums, onAdd, onUndoAdd, wish }: AddSearchProps) {
   const [results, setResults] = useState<Album[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [added, setAdded] = useState<Set<string>>(new Set());
   // Wished from this list: shown at once, without waiting for the wishlist to reload.
   const [wishedHere, setWishedHere] = useState<Set<string>>(new Set());
+  // Adds still being saved, so an Undo tapped straight away waits for its add instead of racing it.
+  const pending = useRef(new Map<string, Promise<void>>());
+  const forget = (id: string) => setAdded((s) => { const n = new Set(s); n.delete(id); return n; });
 
   useEffect(() => {
     const q = plain(query);
@@ -46,7 +51,18 @@ export function AddSearch({ query, owned, searchAlbums, onAdd, wish }: AddSearch
       {state === "idle" && results.length === 0 && <p className="quiet">No albums found.</p>}
       {results.map((a) => {
         const own = ownedKeys.has(albumKey(a.artist, a.title)) || added.has(a.id);
-        const add = async () => { await onAdd(a); setAdded((s) => new Set(s).add(a.id)); };
+        // Marked added at once, so Undo is there right after the tap (the add itself also waits for the save).
+        const add = async () => {
+          setAdded((s) => new Set(s).add(a.id));
+          const p = onAdd(a);
+          pending.current.set(a.id, p);
+          try { await p; } catch { forget(a.id); } finally { pending.current.delete(a.id); }
+        };
+        const undo = async () => {
+          await pending.current.get(a.id)?.catch(() => {});
+          await onUndoAdd?.(a);
+          forget(a.id);
+        };
         // The whole row adds on click (a bigger target); the Add button stays for keyboard and screen readers.
         // Clicks on the button itself are left to the button, so one click adds once.
         return (
@@ -59,7 +75,15 @@ export function AddSearch({ query, owned, searchAlbums, onAdd, wish }: AddSearch
               <span>{a.title}</span>
               <span className="muted">{[a.artist, a.year].filter(Boolean).join(" · ")}</span>
             </div>
-            {own ? (
+            {own && added.has(a.id) && onUndoAdd ? (
+              <span className="add-undo" role="status">
+                <span className="mono muted add-owned">On your shelf ✓</span>
+                <button type="button" className="link-btn" aria-label={`Undo adding ${a.title}`}
+                  onClick={() => void undo()}>
+                  Undo
+                </button>
+              </span>
+            ) : own ? (
               <span className="mono muted add-owned">On your shelf</span>
             ) : (
               <div className="add-actions">

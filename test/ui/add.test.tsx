@@ -20,10 +20,12 @@ function renderShelf(
   searchAlbums: (q: string) => Promise<Album[]>,
   onAdd = vi.fn(async (_a: Album) => {}),
   wish?: { has(a: { artist: string; title: string }): boolean; addAlbum(a: Album): Promise<unknown> },
+  onUndoAdd?: (a: Album) => Promise<void>,
 ) {
   render(
     <MemoryRouter>
-      <ShelfView albums={albums} covers={{}} resolved={150} searchAlbums={searchAlbums} onAdd={onAdd} wish={wish} />
+      <ShelfView albums={albums} covers={{}} resolved={150} searchAlbums={searchAlbums} onAdd={onAdd} wish={wish}
+        {...(onUndoAdd ? { onUndoAdd } : {})} />
     </MemoryRouter>,
   );
   return onAdd;
@@ -72,6 +74,25 @@ describe("find or add a record", () => {
     expect(await screen.findByText("Wished ✓")).toBeInTheDocument();
     await userEvent.click(screen.getByText("Spooky"));
     expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Undo right in the row after adding, in case the tap was a slip", async () => {
+    const onUndoAdd = vi.fn(async (_a: Album) => {});
+    const onAdd = renderShelf(async () => [dz("Lush", "Spooky", "rg-1")], undefined, undefined, onUndoAdd);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
+    await userEvent.click(await screen.findByText("Spooky"));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    await userEvent.click(await screen.findByRole("button", { name: "Undo adding Spooky" }));
+    expect(onUndoAdd).toHaveBeenCalledWith(expect.objectContaining({ title: "Spooky" }));
+    expect(await screen.findByRole("button", { name: "Add Spooky by Lush to shelf" })).toBeInTheDocument();
+  });
+
+  it("shows Undo at once, without waiting for the add (which waits for the cover) to finish", async () => {
+    const onAdd = vi.fn(() => new Promise<void>(() => {}));
+    renderShelf(async () => [dz("Lush", "Spooky", "rg-1")], onAdd, undefined, vi.fn(async () => {}));
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
+    await userEvent.click(await screen.findByText("Spooky"));
+    expect(await screen.findByRole("button", { name: "Undo adding Spooky" })).toBeInTheDocument();
   });
 
   it("tapping the Wished ✓ label does nothing (it is a status, not part of the row's Add)", async () => {

@@ -53,9 +53,10 @@ describe("Liked Shelves", () => {
     expect(await loadLiked()).toEqual([]);
   });
 
-  it("says there are no liked shelves yet on an empty list", async () => {
+  it("says there are no liked shelves yet on an empty list, and how to get one", async () => {
     open("/liked");
     expect(await screen.findByText("No liked shelves yet.")).toBeInTheDocument();
+    expect(screen.getByText("Open a friend's shared link and tap Save to Liked Shelves: it will wait for you here.")).toBeInTheDocument();
   });
 });
 
@@ -71,7 +72,7 @@ describe("header", () => {
     open("/shelf");
     expect(await screen.findByRole("link", { name: "Liked" })).toHaveAttribute("href", "/liked");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Shelf", "Liked", "Add"]);
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Shelf", "Liked", "Add a record"]);
   });
 
   it("shows Liked on /liked even when the list is empty", async () => {
