@@ -56,11 +56,12 @@ const unique = (list: { id: string }[]) => new Set(list.map((a) => a.id)).size =
 const InputSchema = z.object({
   name: z.string().trim().min(1).max(60),
   albums: z.array(AlbumSchema).max(5000).refine(unique),
-  // Records the owner would love as presents. A body from before wishlists has none.
-  wishlist: z.array(AlbumSchema).max(500).refine(unique).default([]),
+  // Records the owner would love as presents. Absent in a body from before wishlists: a create stores [], an update
+  // keeps what is stored (so an old open tab can't wipe the wishlist and its claims).
+  wishlist: z.array(AlbumSchema).max(500).refine(unique).optional(),
 });
 
-export interface ShareInput { name: string; albums: SharedAlbum[]; wishlist: SharedAlbum[] }
+export interface ShareInput { name: string; albums: SharedAlbum[]; wishlist?: SharedAlbum[] }
 
 /** What a create or update may contain. Unknown fields are dropped; anything off-limits gives null. */
 export function parseShareInput(body: unknown): ShareInput | null {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { clear } from "idb-keyval";
+import { clear, set as idbSet } from "idb-keyval";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -166,6 +166,29 @@ describe("shared wishlist", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^Wishlist/ }));
     await new Promise((r) => setTimeout(r, 50));
     expect(await loadMyClaims(a)).toEqual([]);
+  });
+
+  it("an unrevealed visit forgets a local claim whose record left the wishlist, without asking the server", async () => {
+    const a = freshId();
+    net.shares.set(a, share([w2]));
+    await idbSet("myClaims", [{ shareId: a, albumId: "deezer:101", claimKey: "k", at: new Date().toISOString() }]);
+    await openWishlistTab(a);
+    await screen.findAllByText("Victorialand");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText("You're bringing this")).toBeNull();
+    expect(await loadMyClaims(a)).toEqual([]);
+    expect(claimsGets).toBe(0);
+  });
+
+  it("the owner's own link never asks for claims, even with the reveal flag set in this session", async () => {
+    const a = freshId();
+    net.shares.set(a, share([w1]));
+    sessionStorage.setItem(`vs:claims:${a}`, "1");
+    await saveMyShare({ id: a, ownerKey: "k", name: "Olena", createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-20T00:00:00Z" });
+    await openWishlistTab(a);
+    await screen.findAllByText("Treasure");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(claimsGets).toBe(0);
   });
 
   it("the owner's own link: no reveal line, no claim buttons, no claims request", async () => {

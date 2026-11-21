@@ -12,7 +12,7 @@ const readRevealed = (shareId: string) => { try { return sessionStorage.getItem(
  * taps "Planning a present? Show what's taken" (remembered for this link for the session). Before that, only this
  * browser's own claims show, from its own storage.
  */
-export function useClaims(shareId: string): ClaimState {
+export function useClaims(shareId: string, wishlistIds: string[], enabled: boolean): ClaimState {
   const [revealed, setRevealed] = useState(() => readRevealed(shareId));
   const [claimed, setClaimed] = useState<Record<string, string> | null>(null);
   const [mineIds, setMineIds] = useState<Set<string>>(new Set());
@@ -20,12 +20,18 @@ export function useClaims(shareId: string): ClaimState {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
-  // Our own claims, from this browser: shown even before revealing (it's our own information).
+  // Our own claims, from this browser: shown even before revealing (it's our own information). A claim on a record
+  // that is no longer on the wishlist, or older than 60 days, is forgotten here, without asking the server.
+  const ids = wishlistIds.join("|");
   const loadLocal = useCallback(async () => {
-    const local = (await loadMyClaims(shareId)).filter((c) => Date.now() - new Date(c.at).getTime() < MAX_AGE_MS);
-    setMineIds(new Set(local.map((c) => c.albumId)));
-    return local;
-  }, [shareId]);
+    const onList = new Set(ids ? ids.split("|") : []);
+    const kept: string[] = [];
+    for (const c of await loadMyClaims(shareId)) {
+      if (onList.has(c.albumId) && Date.now() - new Date(c.at).getTime() < MAX_AGE_MS) kept.push(c.albumId);
+      else await dropMyClaim(shareId, c.albumId);
+    }
+    setMineIds(new Set(kept));
+  }, [shareId, ids]);
 
   // The server's view: who has claimed what. Our entries it no longer lists with our key's fingerprint are dropped.
   const loadServer = useCallback(async () => {
@@ -44,9 +50,11 @@ export function useClaims(shareId: string): ClaimState {
     }
   }, [shareId]);
 
+  // `enabled` is false on the owner's own link: then nothing is ever asked of the server, whatever the session says.
   useEffect(() => {
+    if (!enabled) return;
     void loadLocal().then(() => { if (revealed) void loadServer(); });
-  }, [loadLocal, loadServer, revealed]);
+  }, [loadLocal, loadServer, revealed, enabled]);
 
   const note = (id: string, text: string | null) =>
     setNotes((n) => { const next = { ...n }; if (text) next[id] = text; else delete next[id]; return next; });

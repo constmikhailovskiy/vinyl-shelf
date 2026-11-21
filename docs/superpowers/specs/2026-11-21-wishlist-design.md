@@ -110,14 +110,15 @@ Nothing is bought through the site.
 
 ### Claims
 
-- **Storage:** KV `claims:<shareId>` holds `{ [albumId]: { at: string, keyHash: string } }`.
-  - It is written with `expirationTtl` = 365 days, renewed on each write.
-  - A claim older than **60 days** counts as gone. It's filtered out on every read and dropped on the next write.
+- **Storage** *(changed after the final review)*: one KV entry per claim, `claims:<shareId>:<albumId>`, holding
+  `{ at, keyHash }` as metadata and expiring after 60 days (`expirationTtl`). A claim, an Undo or an owner's prune
+  writes only its own key. With one shared map, two friends claiming different records within a minute could erase
+  each other through KV's eventual consistency. Reading is one `list` by prefix, and only after "Show what's taken".
 - **API:**
 
 | Method and path | Body / headers | Answer |
 |---|---|---|
-| `GET /api/shares/:id/claims` | — | `200 { claimed: string[] }` (live claim ids only: no times, no hashes), `404` |
+| `GET /api/shares/:id/claims` | — | `200 { claimed: { [albumId]: fingerprint } }` (live claims only, see below: no times, no hashes), `404` |
 | `POST /api/shares/:id/claims/:albumId` | `content-type: application/json`, body `{}` | `201 { claimKey }`, `409` if already claimed, `404` if the share is gone or the record isn't on its wishlist |
 | `DELETE /api/shares/:id/claims/:albumId` | `Authorization: Bearer <claimKey>` | `204`, `403`, `404` |
 

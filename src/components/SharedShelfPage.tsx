@@ -30,7 +30,7 @@ export function SharedShelfPage() {
   // On your own link (this browser shared it) claims are never asked for or shown: the surprise stays yours.
   const [ownLink, setOwnLink] = useState<boolean | null>(null);
   useEffect(() => { loadMyShare().then((m) => setOwnLink(m?.id === id)).catch(() => setOwnLink(false)); }, [id]);
-  const claims = useClaims(id);
+  const claims = useClaims(id, (shelf?.wishlist ?? []).map((a) => a.id), ownLink === false);
   const myShelfHref = useMyShelfHref();
   const paths = sharedPaths(id);
 

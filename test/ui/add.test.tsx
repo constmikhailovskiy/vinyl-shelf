@@ -74,6 +74,14 @@ describe("find or add a record", () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
+  it("tapping the Wished ✓ label does nothing (it is a status, not part of the row's Add)", async () => {
+    const wish = { has: () => true, addAlbum: vi.fn(async () => {}) };
+    const onAdd = renderShelf(async () => [dz("Lush", "Spooky", "rg-1")], undefined, wish);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
+    await userEvent.click(await screen.findByText("Wished ✓"));
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
   it("offers no wishlist button without a wish handler (empty shelf)", async () => {
     renderShelf(async () => [dz("Lush", "Spooky", "rg-1")]);
     await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");

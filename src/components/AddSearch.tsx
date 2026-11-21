@@ -53,7 +53,7 @@ export function AddSearch({ query, owned, searchAlbums, onAdd, wish }: AddSearch
           <div
             key={a.id}
             className={own ? "add-row" : "add-row clickable"}
-            onClick={own ? undefined : (e) => { if (!(e.target as Element).closest("button")) void add(); }}
+            onClick={own ? undefined : (e) => { if (!(e.target as Element).closest(".add-actions")) void add(); }}
           >
             <div className="add-text">
               <span>{a.title}</span>

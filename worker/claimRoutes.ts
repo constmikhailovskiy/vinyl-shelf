@@ -1,37 +1,52 @@
 import type { Hono } from "hono";
 import { recordIdFromPath } from "../shared/paths";
 import type { Env } from "./env";
-import { bearer, countWrite, overDailyCap, overLimit, shareKey, YEAR, type C } from "./shareRoutes";
+import { bearer, countWrite, overDailyCap, overLimit, shareKey, type C } from "./shareRoutes";
 import { ALBUM_ID, newOwnerKey, sameHash, sha256Hex, SHARE_ID, type StoredShare } from "./shares";
 
 /**
  * "I'll bring this": friends claim records on a shared wishlist, without signing in. Claims live apart from the
- * share (KV `claims:<shareId>`), so the owner's updates never wipe them; the owner's browser never asks for them.
+ * share (one KV entry per claim, `claims:<shareId>:<albumId>`), so the owner's updates never wipe them; the owner's browser never asks for them.
  * Only a hash of each claim's undo key is stored. A claim is gone after 60 days.
  */
 type Claim = { at: string; keyHash: string };
-type Claims = Record<string, Claim>;
 
 const MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
-export const claimsKey = (id: string) => `claims:${id}`;
+const MAX_AGE_S = 60 * 24 * 60 * 60;
+// One KV entry per claim, so a claim (or an Undo, or an owner's prune) only ever writes its own key: two friends
+// claiming different records at once can't erase each other, whatever KV's eventual consistency serves.
+const prefix = (id: string) => `claims:${id}:`;
+const claimKey = (id: string, albumId: string) => `${prefix(id)}${albumId}`;
+const alive = (c: Claim | null | undefined): c is Claim => !!c && Date.now() - new Date(c.at).getTime() < MAX_AGE_MS;
 
-const alive = (claims: Claims, now = Date.now()): Claims =>
-  Object.fromEntries(Object.entries(claims).filter(([, c]) => now - new Date(c.at).getTime() < MAX_AGE_MS));
-
-async function readClaims(c: C, id: string): Promise<Claims> {
-  return alive((await c.env.KV.get<Claims>(claimsKey(id), "json")) ?? {});
+/** Live claims of one share: album id → claim. */
+async function readClaims(c: C, id: string): Promise<Record<string, Claim>> {
+  const out: Record<string, Claim> = {};
+  let cursor: string | undefined;
+  do {
+    const page = await c.env.KV.list<Claim>({ prefix: prefix(id), ...(cursor ? { cursor } : {}) });
+    for (const k of page.keys) if (alive(k.metadata)) out[k.name.slice(prefix(id).length)] = k.metadata;
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return out;
 }
-async function writeClaims(c: C, id: string, claims: Claims): Promise<void> {
-  if (Object.keys(claims).length === 0) await c.env.KV.delete(claimsKey(id));
-  else await c.env.KV.put(claimsKey(id), JSON.stringify(claims), { expirationTtl: YEAR });
+
+async function readClaim(c: C, id: string, albumId: string): Promise<Claim | null> {
+  const { metadata } = await c.env.KV.getWithMetadata<Claim>(claimKey(id, albumId));
+  return alive(metadata) ? metadata : null;
 }
 
-/** Called by the owner's PUT: claims on records that left the wishlist go (one write, only if something changed). */
+/** Called by the owner's PUT: only the claims of records that left the wishlist are deleted. */
 export async function pruneClaims(c: C, id: string, wishlistIds: string[]): Promise<void> {
-  const raw = (await c.env.KV.get<Claims>(claimsKey(id), "json")) ?? {};
   const keep = new Set(wishlistIds);
-  const next = Object.fromEntries(Object.entries(alive(raw)).filter(([albumId]) => keep.has(albumId)));
-  if (Object.keys(next).length !== Object.keys(raw).length) await writeClaims(c, id, next);
+  for (const albumId of Object.keys(await readClaims(c, id))) {
+    if (!keep.has(albumId)) await c.env.KV.delete(claimKey(id, albumId));
+  }
+}
+
+/** Stop sharing: every claim of the share goes. */
+export async function deleteAllClaims(c: C, id: string): Promise<void> {
+  for (const albumId of Object.keys(await readClaims(c, id))) await c.env.KV.delete(claimKey(id, albumId));
 }
 
 const notFound = (c: C) => c.json({ error: "not found" }, 404);
@@ -64,13 +79,12 @@ export function registerClaimRoutes(r: Hono<{ Bindings: Env }>) {
       const t = await target(c);
       if (!t) return notFound(c);
       if (await overDailyCap(c)) return c.json({ error: "busy" }, 429);
-      const claims = await readClaims(c, t.id);
-      if (claims[t.albumId]) return c.json({ error: "taken" }, 409);
-      const claimKey = newOwnerKey();
-      claims[t.albumId] = { at: new Date().toISOString(), keyHash: await sha256Hex(claimKey) };
-      await writeClaims(c, t.id, claims);
+      if (await readClaim(c, t.id, t.albumId)) return c.json({ error: "taken" }, 409);
+      const key = newOwnerKey();
+      const claim: Claim = { at: new Date().toISOString(), keyHash: await sha256Hex(key) };
+      await c.env.KV.put(claimKey(t.id, t.albumId), "", { metadata: claim, expirationTtl: MAX_AGE_S });
       await countWrite(c);
-      return c.json({ claimKey }, 201);
+      return c.json({ claimKey: key }, 201);
     } catch {
       return c.json({ error: "unavailable" }, 503);
     }
@@ -82,13 +96,11 @@ export function registerClaimRoutes(r: Hono<{ Bindings: Env }>) {
     try {
       const t = await target(c);
       if (!t) return notFound(c);
-      const claims = await readClaims(c, t.id);
-      const claim = claims[t.albumId];
+      const claim = await readClaim(c, t.id, t.albumId);
       if (!claim) return notFound(c);
       const key = bearer(c);
       if (!key || !sameHash(await sha256Hex(key), claim.keyHash)) return c.json({ error: "forbidden" }, 403);
-      delete claims[t.albumId];
-      await writeClaims(c, t.id, claims);
+      await c.env.KV.delete(claimKey(t.id, t.albumId));
       return c.body(null, 204);
     } catch {
       return c.json({ error: "unavailable" }, 503);

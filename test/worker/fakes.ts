@@ -1,24 +1,36 @@
 import type { Env } from "../../worker/env";
 
-/** In-memory stand-in for a KV namespace (get/put only, TTL recorded). */
+/** In-memory stand-in for a KV namespace (get, put with metadata and TTL, delete, list by prefix). */
 export function fakeKv() {
   const data = new Map<string, string>();
   const ttls = new Map<string, number | undefined>();
+  const meta = new Map<string, unknown>();
   const kv = {
     data,
     ttls,
+    meta,
+    async getWithMetadata(key: string) {
+      return { value: data.get(key) ?? null, metadata: meta.get(key) ?? null };
+    },
+    async list(opts: { prefix?: string } = {}) {
+      const keys = [...data.keys()].filter((k) => k.startsWith(opts.prefix ?? "")).sort()
+        .map((name) => ({ name, metadata: meta.get(name) }));
+      return { keys, list_complete: true, cacheStatus: null };
+    },
     async get(key: string, type?: "json" | "text") {
       const v = data.get(key);
       if (v === undefined) return null;
       return type === "json" ? JSON.parse(v) : v;
     },
-    async put(key: string, value: string, opts?: { expirationTtl?: number }) {
+    async put(key: string, value: string, opts?: { expirationTtl?: number; metadata?: unknown }) {
       data.set(key, value);
       ttls.set(key, opts?.expirationTtl);
+      if (opts?.metadata !== undefined) meta.set(key, opts.metadata); else meta.delete(key);
     },
     async delete(key: string) {
       data.delete(key);
       ttls.delete(key);
+      meta.delete(key);
     },
   };
   return kv;

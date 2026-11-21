@@ -68,7 +68,7 @@ describe("claims API", () => {
   it("treats a claim older than 60 days as gone", async () => {
     const s = await setup();
     const old = new Date(Date.now() - 61 * 86400e3).toISOString();
-    await s.env.KV.put(`claims:${s.id}`, JSON.stringify({ "deezer:101": { at: old, keyHash: "a".repeat(64) } }));
+    await s.env.KV.put(`claims:${s.id}:deezer:101`, "", { metadata: { at: old, keyHash: "a".repeat(64) } });
     expect(await s.claimed()).toEqual({});
     expect((await s.claim("deezer-101")).status).toBe(201);
   });
@@ -102,11 +102,51 @@ describe("claims API", () => {
     expect(Object.keys(await s.claimed())).toEqual(["deezer:102"]);
   });
 
+  it("an update without a wishlist (a tab from before wishlists) keeps the wishlist and its claims", async () => {
+    const s = await setup();
+    await s.claim("deezer-101");
+    const res = await s.req("", { method: "PUT", headers: { ...JSON_H, authorization: `Bearer ${s.ownerKey}` }, body: JSON.stringify({ name: "Olena", albums: [] }) });
+    expect(res.status).toBe(200);
+    const share = (await (await s.req("")).json()) as { wishlist: { id: string }[] };
+    expect(share.wishlist.map((w) => w.id)).toEqual(["deezer:101", "deezer:102"]);
+    expect(Object.keys(await s.claimed())).toEqual(["deezer:101"]);
+  });
+
   it("deletes the claims when sharing stops", async () => {
     const s = await setup();
     await s.claim("deezer-101");
     expect((await s.req("", { method: "DELETE", headers: { authorization: `Bearer ${s.ownerKey}` } })).status).toBe(204);
-    expect(s.env.KV.data.has(`claims:${s.id}`)).toBe(false);
+    expect([...s.env.KV.data.keys()].filter((k) => k.startsWith(`claims:${s.id}`))).toEqual([]);
+  });
+
+  it("stores each claim under its own key, so a claim never rewrites another friend's", async () => {
+    const s = await setup();
+    await s.claim("deezer-101");
+    const puts: string[] = [];
+    const put = s.env.KV.put.bind(s.env.KV);
+    s.env.KV.put = async (k: string, v: string, o?: { expirationTtl?: number; metadata?: unknown }) => { puts.push(k); return put(k, v, o); };
+    await s.claim("deezer-102");
+    expect(puts.filter((k) => k.startsWith("claims:"))).toEqual([`claims:${s.id}:deezer:102`]);
+    expect(Object.keys(await s.claimed()).sort()).toEqual(["deezer:101", "deezer:102"]);
+  });
+
+  it("an owner's update deletes only the claims of records it removed", async () => {
+    const s = await setup();
+    await s.claim("deezer-101");
+    await s.claim("deezer-102");
+    const touched: string[] = [];
+    const del = s.env.KV.delete.bind(s.env.KV);
+    const put = s.env.KV.put.bind(s.env.KV);
+    s.env.KV.delete = async (k: string) => { touched.push(`del ${k}`); return del(k); };
+    s.env.KV.put = async (k: string, v: string, o?: { expirationTtl?: number; metadata?: unknown }) => { if (k.startsWith("claims:")) touched.push(`put ${k}`); return put(k, v, o); };
+    await s.update([w2]);
+    expect(touched).toEqual([`del claims:${s.id}:deezer:101`]);
+  });
+
+  it("a claim expires on its own after 60 days (KV TTL)", async () => {
+    const s = await setup();
+    await s.claim("deezer-101");
+    expect(s.env.KV.ttls.get(`claims:${s.id}:deezer:101`)).toBe(60 * 86400);
   });
 
   it("sends noindex, and no-store on GET", async () => {

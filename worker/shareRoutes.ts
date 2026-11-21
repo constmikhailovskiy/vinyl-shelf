@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import type { Env } from "./env";
-import { claimsKey, pruneClaims, registerClaimRoutes } from "./claimRoutes";
+import { deleteAllClaims, pruneClaims, registerClaimRoutes } from "./claimRoutes";
 import { newOwnerKey, newShareId, parseShareInput, sameHash, sha256Hex, SHARE_ID, toPublic, type StoredShare } from "./shares";
 
 export const YEAR = 365 * 24 * 60 * 60;
@@ -77,7 +77,7 @@ export function shareRoutes() {
       const id = newShareId();
       const ownerKey = newOwnerKey();
       const now = new Date().toISOString();
-      const share: StoredShare = { v: 1, ...input, createdAt: now, updatedAt: now, keyHash: await sha256Hex(ownerKey) };
+      const share: StoredShare = { v: 1, ...input, wishlist: input.wishlist ?? [], createdAt: now, updatedAt: now, keyHash: await sha256Hex(ownerKey) };
       await c.env.KV.put(shareKey(id), JSON.stringify(share), { expirationTtl: YEAR });
       await countWrite(c);
       return c.json({ id, ownerKey }, 201);
@@ -105,10 +105,14 @@ export function shareRoutes() {
       if (typeof input === "number") return refused(c, input);
       if (await overDailyCap(c)) return busy(c);
       const updatedAt = new Date().toISOString();
-      await c.env.KV.put(shareKey(c.req.param("id")), JSON.stringify({ ...s, ...input, updatedAt }), { expirationTtl: YEAR });
+      const wishlist = input.wishlist ?? s.wishlist ?? [];
+      await c.env.KV.put(shareKey(c.req.param("id")), JSON.stringify({ ...s, ...input, wishlist, updatedAt }), { expirationTtl: YEAR });
       await countWrite(c);
       // "Got it" (or Remove) took a record off the wishlist: its claim goes too. Not counted towards the cap.
-      try { await pruneClaims(c, c.req.param("id"), input.wishlist.map((a) => a.id)); } catch { /* next update */ }
+      // An update without a wishlist (an old tab) keeps everything, so nothing is pruned.
+      if (input.wishlist) {
+        try { await pruneClaims(c, c.req.param("id"), input.wishlist.map((a) => a.id)); } catch { /* next update */ }
+      }
       return c.json({ updatedAt });
     } catch {
       return c.json({ error: "unavailable" }, 503);
@@ -122,7 +126,7 @@ export function shareRoutes() {
       if (s === "missing") return c.json({ error: "not found" }, 404);
       if (s === "forbidden") return c.json({ error: "forbidden" }, 403);
       await c.env.KV.delete(shareKey(c.req.param("id")));
-      await c.env.KV.delete(claimsKey(c.req.param("id")));
+      try { await deleteAllClaims(c, c.req.param("id")); } catch { /* claims expire on their own within 60 days */ }
       return c.body(null, 204);
     } catch {
       return c.json({ error: "unavailable" }, 503);

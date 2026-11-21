@@ -34,8 +34,8 @@ describe("share model", () => {
 
   it("accepts an empty shelf", () => expect(parseShareInput({ name: "x", albums: [] })).not.toBeNull());
 
-  it("treats a missing wishlist as empty and keeps a given one", () => {
-    expect(parseShareInput({ name: "x", albums: [] })!.wishlist).toEqual([]);
+  it("leaves a missing wishlist undefined (an update then keeps the stored one) and keeps a given one", () => {
+    expect(parseShareInput({ name: "x", albums: [] })!.wishlist).toBeUndefined();
     expect(parseShareInput({ name: "x", albums: [], wishlist: [album] })!.wishlist).toEqual([album]);
   });
 
