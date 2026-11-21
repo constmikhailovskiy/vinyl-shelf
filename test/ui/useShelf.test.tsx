@@ -9,6 +9,7 @@ vi.mock("../../src/lib/store", () => ({
   saveShelf: async (a: Album[]) => { state.shelf = a; },
   patchAlbum: async (id: string, patch: Partial<Album>) => { state.shelf = state.shelf.map((a) => (a.id === id ? { ...a, ...patch } : a)); },
   removeAlbum: async () => state.shelf,
+  onShelfChange: () => () => {},
   getCover: async (id: string) => state.covers.get(id),
   setCover: async (id: string, c: CoverInfo) => { state.covers.set(id, c); },
 }));
