@@ -1,6 +1,10 @@
 import { colorFromString } from "../../shared/normalize";
 import type { CoverInfo, SharedAlbum } from "../../shared/types";
 import { shownYear } from "../lib/meta";
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import type { Album } from "../../shared/types";
+import { recordPath } from "../lib/paths";
 
 /** What a visitor's claim buttons need (provided by useClaims on a shared wishlist). */
 export interface ClaimState {
@@ -34,15 +38,18 @@ export function WishlistView({ items, covers, mode }: { items: SharedAlbum[]; co
         const tone = cover ?? colorFromString(a.labels[0] ?? a.artist);
         return (
           <li key={a.id} className="cell wish-card">
-            {cover?.url ? <img src={cover.url} alt={`${a.title} by ${a.artist}`} loading="lazy" />
-              : <div className="placeholder" style={{ background: tone.color, color: tone.ink }}><span>{a.title}</span></div>}
-            <div className="cell-meta">
-              <div className="cell-text">
-                <span className="cell-artist">{a.artist}</span>
-                <i>{a.title}</i>
-                {shownYear(a) && <span className="muted">{shownYear(a)}</span>}
+            {/* Your own wishes open their record page; a friend's wishlist keeps plain cards with claim buttons. */}
+            <Face open={mode.kind === "owner" ? recordPath(a as Album) : null} label={`Open ${a.title} by ${a.artist}`}>
+              {cover?.url ? <img src={cover.url} alt={`${a.title} by ${a.artist}`} loading="lazy" />
+                : <div className="placeholder" style={{ background: tone.color, color: tone.ink }}><span>{a.title}</span></div>}
+              <div className="cell-meta">
+                <div className="cell-text">
+                  <span className="cell-artist">{a.artist}</span>
+                  <i>{a.title}</i>
+                  {shownYear(a) && <span className="muted">{shownYear(a)}</span>}
+                </div>
               </div>
-            </div>
+            </Face>
             {mode.kind === "owner" && (
               mode.taken.has(a.id) ? <p className="wish-note mono">On your shelf ✓</p> : (
                 // One split control at the foot of the card: fits two narrow phone columns on one line.
@@ -80,4 +87,9 @@ function ClaimControls({ id, claims }: { id: string; claims: ClaimState }) {
       {note && <span className="claim-note">{note}</span>}
     </div>
   );
+}
+
+/** A card's cover and text: a link to the record's page when `open` is set, else as they are. */
+function Face({ open, label, children }: { open: string | null; label: string; children: ReactNode }) {
+  return open ? <Link to={open} className="wish-face" aria-label={label}>{children}</Link> : <>{children}</>;
 }

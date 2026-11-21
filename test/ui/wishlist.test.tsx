@@ -15,6 +15,7 @@ vi.mock("../../src/lib/api", () => ({
 }));
 
 import { AppRoutes } from "../../src/App";
+import { WishlistView } from "../../src/components/WishlistView";
 import { addWish, loadWishlist } from "../../src/lib/wishlist";
 import { loadShelf, saveShelf } from "../../src/lib/store";
 
@@ -37,6 +38,19 @@ describe("Wishlist page", () => {
     expect(within(card).getByText("Lush")).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Got it" })).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  });
+
+  it("a card's cover and title open the record's page", async () => {
+    await saveShelf([owned]);
+    await addWish(dz(2, "Lush", "Spooky"));
+    open("/wishlist");
+    const card = (await screen.findAllByText("Spooky"))[0]!.closest("li")!;
+    expect(within(card).getByRole("link", { name: "Open Spooky by Lush" })).toHaveAttribute("href", "/r/deezer-2");
+  });
+
+  it("a friend's shared wishlist cards don't link to record pages", () => {
+    render(<MemoryRouter><WishlistView items={[dz(2, "Lush", "Spooky")]} covers={{}} mode={{ kind: "visitor", claims: null }} /></MemoryRouter>);
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("Got it moves the record onto the shelf and off the page", async () => {

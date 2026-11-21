@@ -512,3 +512,5 @@ label.empty-action { cursor: pointer; }
 .rec.clickable:hover .rec-name { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
 .rec.clickable:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .rec[aria-busy="true"] { opacity: .6; }
+.wish-face { display: flex; flex-direction: column; gap: 12px; color: inherit; text-decoration: none; }
+.wish-face:hover .cell-text i { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
