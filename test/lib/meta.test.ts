@@ -70,6 +70,27 @@ describe("storing the details", () => {
     expect((await loadWishlist())[0]).toMatchObject({ originalYear: 1993, labels: ["Creation Records"] });
   });
 
+  it("a details patch racing a 'Got it' can't bring the wish back", async () => {
+    await saveShelf([album({ id: "discogs:9", title: "Pygmalion" })]);
+    const wish = album({ id: "deezer:224401", year: null, labels: [] });
+    await addWish(wish);
+    // The lookup's write lands while the record moves to the shelf (which takes it off the wishlist).
+    await Promise.all([
+      patchWish("deezer:224401", { originalYear: 1993 }),
+      saveShelf([album({ id: "discogs:9", title: "Pygmalion" }), { ...wish, id: "deezer:224401" }]),
+    ]);
+    expect(await loadWishlist()).toEqual([]);
+  });
+
+  it("a details patch racing an add can't drop the new record", async () => {
+    await saveShelf([album()]);
+    await Promise.all([
+      patchAlbum("discogs:1", { originalYear: 1993 }),
+      saveShelf([album(), album({ id: "discogs:2", title: "Pygmalion" })]),
+    ]);
+    expect((await loadShelf()).map((a) => a.title)).toEqual(["Souvlaki", "Pygmalion"]);
+  });
+
   it("keeps the details when the Discogs collection is imported again", () => {
     const enriched = album({ originalYear: 1993, metaAt: now.toISOString() });
     expect(mergeAlbums([enriched], [album()])[0]).toMatchObject({ originalYear: 1993, metaAt: now.toISOString() });

@@ -1,4 +1,4 @@
-import { get, set } from "idb-keyval";
+import { get, set, update } from "idb-keyval";
 import { albumKey } from "../../shared/normalize";
 import type { Album } from "../../shared/types";
 import { loadShelf, saveShelf, WISHLIST, type StoredWish } from "./store";
@@ -58,7 +58,8 @@ export async function importWishes(albums: Album[]): Promise<WishImport> {
 
 /** Change one wish by id against a fresh read. */
 export async function patchWish(id: string, patch: Partial<Album>): Promise<void> {
-  await set(WISHLIST, ((await get<Wish[]>(WISHLIST)) ?? []).map((w) => (w.id === id ? { ...w, ...patch } : w)));
+  // One transaction, so a "Got it" landing meanwhile can't be undone by a stale copy.
+  await update<Wish[]>(WISHLIST, (list) => (list ?? []).map((w) => (w.id === id ? { ...w, ...patch } : w)));
 }
 
 export async function removeWish(id: string): Promise<void> {

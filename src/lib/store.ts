@@ -1,4 +1,4 @@
-import { get, set } from "idb-keyval";
+import { get, set, update } from "idb-keyval";
 import { albumKey } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
 
@@ -23,7 +23,8 @@ export function mergeAlbums(existing: Album[], incoming: Album[]): Album[] {
 
 /** Change one record by id against a fresh read, so adds or removes made meanwhile are kept. */
 export async function patchAlbum(id: string, patch: Partial<Album>): Promise<void> {
-  await set(SHELF, ((await get<Album[]>(SHELF)) ?? []).map((a) => (a.id === id ? { ...a, ...patch } : a)));
+  // One transaction (read and write together), so a save landing meanwhile is never overwritten by a stale copy.
+  await update<Album[]>(SHELF, (list) => (list ?? []).map((a) => (a.id === id ? { ...a, ...patch } : a)));
 }
 
 export async function loadShelf(): Promise<Album[]> {
@@ -37,12 +38,8 @@ export const WISHLIST = "wishlist";
 export async function saveShelf(albums: Album[]): Promise<void> {
   await set(SHELF, albums);
   // A record that reached the shelf, however it got there (search, import, "Got it"), leaves the wishlist.
-  const wishes = (await get<StoredWish[]>(WISHLIST)) ?? [];
-  if (wishes.length) {
-    const owned = new Set(albums.map((a) => albumKey(a.artist, a.title)));
-    const left = wishes.filter((w) => !owned.has(albumKey(w.artist, w.title)));
-    if (left.length !== wishes.length) await set(WISHLIST, left);
-  }
+  const owned = new Set(albums.map((a) => albumKey(a.artist, a.title)));
+  await update<StoredWish[]>(WISHLIST, (wishes) => (wishes ?? []).filter((w) => !owned.has(albumKey(w.artist, w.title))));
   // The header and the wish buttons depend on "does the shelf have a record?": tell them without a reload.
   try { window.dispatchEvent(new Event(SHELF_CHANGED)); } catch { /* not in a browser */ }
 }
