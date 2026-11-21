@@ -32,15 +32,15 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
 
 /** The document as sent: JSON `{ v: 1, shelf, wishlist }`, gzipped in the browser, as base64 text. */
 export async function encodeDoc(doc: SyncDoc): Promise<string> {
-  const json = new Blob([JSON.stringify({ v: 1, shelf: doc.shelf, wishlist: doc.wishlist })]);
-  const gz = await new Response(json.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+  const json = new Response(JSON.stringify({ v: 1, shelf: doc.shelf, wishlist: doc.wishlist })).body!;
+  const gz = await new Response(json.pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
   return toBase64(new Uint8Array(gz));
 }
 
 /** The reverse of encodeDoc; throws SyncFormatError for anything that isn't a valid copy. */
 export async function decodeDoc(text: string): Promise<SyncDoc> {
   try {
-    const stream = new Blob([fromBase64(text)]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const stream = new Response(fromBase64(text)).body!.pipeThrough(new DecompressionStream("gzip"));
     const parsed = Doc.safeParse(JSON.parse(await new Response(stream).text()));
     if (!parsed.success) throw new SyncFormatError("not a shelf");
     return { shelf: parsed.data.shelf, wishlist: parsed.data.wishlist } as unknown as SyncDoc;
