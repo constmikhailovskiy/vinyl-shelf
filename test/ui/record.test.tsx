@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Album, CoverInfo, Details, FactsData, Rec, Section } from "../../shared/types";
 import { setPhone } from "../phone";
@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   detailsCalls: 0,
   factsCalls: 0,
   recsCalls: 0,
+  search: [] as Album[],
   hold: null as Promise<void> | null,
 }));
 vi.mock("../../src/lib/api", () => ({
@@ -20,6 +21,7 @@ vi.mock("../../src/lib/api", () => ({
   fetchFacts: async () => { api.factsCalls++; if (api.hold) await api.hold; return api.facts; },
   fetchRecs: async () => { api.recsCalls++; if (api.hold) await api.hold; return api.recs; },
   fetchCover: async () => null,
+  searchAlbums: async () => api.search,
 }));
 
 import { RecordView } from "../../src/components/RecordView";
@@ -31,6 +33,23 @@ const heaven: Album = {
 };
 const paleSaints: Album = { ...heaven, id: "discogs:9", artist: "Pale Saints", title: "The Comforts of Madness", discogsReleaseId: 9 };
 const rec = (artist: string, title: string): Rec => ({ artist, title, why: `why ${title}` });
+
+function Probe() {
+  const loc = useLocation();
+  const st = (loc.state ?? {}) as { album?: Album; from?: string };
+  return <p data-testid="probe">{`${loc.pathname} · ${st.album?.title ?? ""} · ${st.from ?? ""}`}</p>;
+}
+
+function renderWithProbe(wish?: { has(r: { artist: string; title: string }): boolean; addRec(r: Rec): Promise<"added" | "nomatch"> }) {
+  render(
+    <MemoryRouter initialEntries={["/r/x"]}>
+      <Routes>
+        <Route path="/r/x" element={<RecordView album={heaven} cover={undefined} shelf={[heaven]} wish={wish} />} />
+        <Route path="/r/:other" element={<Probe />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 function renderRecord(album: Album, shelf: Album[] = [album], onRemove = vi.fn(async () => {}), cover?: CoverInfo) {
   render(
@@ -51,6 +70,7 @@ beforeEach(() => {
   api.detailsCalls = 0;
   api.factsCalls = 0;
   api.recsCalls = 0;
+  api.search = [];
   api.hold = null;
 });
 
@@ -262,12 +282,29 @@ describe("RecordView", () => {
     expect(screen.queryByRole("button", { name: /Wish for/ })).toBeNull();
   });
 
-  it("shows recommendations as plain cards, not links", async () => {
+  it("opens a suggestion's own page on tap, with the album and the way back", async () => {
     api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
-    renderRecord(heaven);
-    const title = await screen.findByText("Spooky");
-    expect(title.closest("a")).toBeNull();
-    expect(screen.queryByRole("link", { name: /Spooky/ })).toBeNull();
+    api.search = [{ ...heaven, id: "deezer:3", artist: "Lush", title: "Spooky", discogsReleaseId: undefined, deezerAlbumId: 3 } as Album];
+    renderWithProbe();
+    await userEvent.click(await screen.findByRole("link", { name: "Open Spooky by Lush" }));
+    expect(await screen.findByTestId("probe")).toHaveTextContent("/r/deezer-3 · Spooky · /r/x");
+  });
+
+  it("tapping ＋ Wish inside a suggestion wishes, without opening it", async () => {
+    api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
+    const wish = { has: () => false, addRec: vi.fn(async () => "added" as const) };
+    renderWithProbe(wish);
+    await userEvent.click(await screen.findByRole("button", { name: "Wish for Spooky by Lush" }));
+    expect(wish.addRec).toHaveBeenCalled();
+    expect(screen.queryByTestId("probe")).toBeNull();
+  });
+
+  it("says so when a suggestion can't be found on Deezer, and stays", async () => {
+    api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
+    renderWithProbe();
+    await userEvent.click(await screen.findByRole("link", { name: "Open Spooky by Lush" }));
+    expect(await screen.findByText("Couldn't find this one")).toBeInTheDocument();
+    expect(screen.queryByTestId("probe")).toBeNull();
   });
 
   it("removes the record and returns to the shelf", async () => {

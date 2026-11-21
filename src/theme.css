@@ -507,3 +507,8 @@ label.empty-action { cursor: pointer; }
 /* Record page: Add to shelf / Add to wishlist, or Got it / Remove from wishlist. */
 .record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .record-unsaved { margin: 0; }
+/* Suggestions open their album's page. */
+.rec.clickable { cursor: pointer; }
+.rec.clickable:hover .rec-name { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.rec.clickable:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.rec[aria-busy="true"] { opacity: .6; }

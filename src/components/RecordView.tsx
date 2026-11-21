@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { colorFromString } from "../../shared/normalize";
 import type { Album, CoverInfo, Details, FactsData, Rec, Section } from "../../shared/types";
 import { fetchCover, fetchDetails, fetchFacts, fetchRecs } from "../lib/api";
@@ -9,7 +9,9 @@ import { readPhoneView } from "../lib/prefs";
 import { useIsPhone } from "../lib/useIsPhone";
 import { Sleeve } from "./Sleeve";
 import { Spinner } from "./Spinner";
-import type { Place } from "../lib/place";
+import { placeOf, type Place } from "../lib/place";
+import { recordPath } from "../lib/paths";
+import { findRecAlbum } from "../lib/useWishActions";
 import { loaderEgg } from "../lib/eggs";
 import { fetchListen, listenLinks, type ListenExact } from "../lib/listen";
 
@@ -24,9 +26,16 @@ export interface WishForRecs {
   addRec(r: Rec): Promise<"added" | "nomatch">;
 }
 
-function RecCard({ rec, wish }: { rec: Rec; wish?: WishForRecs | undefined }) {
+function RecCard({ rec, wish, onOpen }: { rec: Rec; wish?: WishForRecs | undefined; onOpen(r: Rec): Promise<"opened" | "nomatch"> }) {
   const [img, setImg] = useState<string | null>(null);
   const [wishState, setWishState] = useState<"idle" | "busy" | "nomatch">("idle");
+  const [openState, setOpenState] = useState<"idle" | "busy" | "nomatch">("idle");
+  // The whole card opens the album's page (looked up on Deezer on tap); the Wish button inside keeps its own job.
+  async function open(e: { target: EventTarget }) {
+    if ((e.target as Element).closest(".rec-wish") || openState === "busy") return;
+    setOpenState("busy");
+    try { setOpenState((await onOpen(rec)) === "nomatch" ? "nomatch" : "idle"); } catch { setOpenState("nomatch"); }
+  }
   useEffect(() => {
     let live = true;
     fetchCover(rec.artist, rec.title)
@@ -43,8 +52,9 @@ function RecCard({ rec, wish }: { rec: Rec; wish?: WishForRecs | undefined }) {
   }
 
   return (
-    // Not a link for now: no outside page to send people to yet.
-    <div className="rec">
+    <div className="rec clickable" role="link" tabIndex={0} aria-label={`Open ${rec.title} by ${rec.artist}`}
+      aria-busy={openState === "busy"} onClick={(e) => void open(e)}
+      onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) void open(e); }}>
       {img ? <img src={img} alt={`${rec.title} by ${rec.artist}`} loading="lazy" />
         : <div className="placeholder" aria-hidden="true" style={{ background: tone.color }} />}
       <span className="rec-name"><span className="cell-artist">{rec.artist}</span><i>{rec.title}</i></span>
@@ -60,6 +70,7 @@ function RecCard({ rec, wish }: { rec: Rec; wish?: WishForRecs | undefined }) {
           {wishState === "nomatch" && <span className="muted rec-nomatch">Couldn't find this one to wish for</span>}
         </span>
       ))}
+      {openState === "nomatch" && <span className="muted rec-nomatch">Couldn't find this one</span>}
     </div>
   );
 }
@@ -152,6 +163,17 @@ export function RecordView({
   const tone = cover?.color ? cover : colorFromString(album.labels[0] ?? album.artist);
   const egg = loaderEgg(album.artist, album.title);
 
+  // A suggestion's page: your own copy if you have it (matched by artist and title), else the Deezer album, which
+  // travels in router state with the way back here.
+  const here = useLocation().pathname;
+  async function openRec(r: Rec): Promise<"opened" | "nomatch"> {
+    const found = await findRecAlbum(r);
+    if (!found) return "nomatch";
+    const { copy } = placeOf(found, shelf, []);
+    navigate(recordPath(copy ?? found), { state: { album: copy ?? found, from: here } });
+    return "opened";
+  }
+
   async function remove() {
     await onRemove?.(album.id);
     navigate(backTo);
@@ -229,7 +251,7 @@ export function RecordView({
               <span className="muted">From related artists on Deezer, ranked by Claude</span>
             </div>
             {shown.length > 0 ? (
-              <div className="recs">{shown.map((r) => <RecCard key={`${r.artist}|${r.title}`} rec={r} wish={wish} />)}</div>
+              <div className="recs">{shown.map((r) => <RecCard key={`${r.artist}|${r.title}`} rec={r} wish={wish} onOpen={openRec} />)}</div>
             ) : (
               <p className="quiet">{recs.status === "capped" ? "Recommendations are resting until tomorrow." : QUIET.error}</p>
             )}
