@@ -28,7 +28,7 @@ function pickBoth<T extends Album>(base: T | undefined, local: T, remote: T): T 
   const rc = !base || changedByUser(base, remote);
   const chosen = lc && !rc ? local : rc && !lc ? remote : { ...remote, ...local };
   // App-filled fields: keep whichever side has them, so neither device repeats the lookup.
-  const out: Record<string, unknown> = { ...chosen };
+  const out = { ...chosen } as unknown as Record<string, unknown>;
   for (const f of APP_FIELDS) {
     if (out[f] === undefined) {
       const v = (local as Record<string, unknown>)[f] ?? (remote as Record<string, unknown>)[f];
