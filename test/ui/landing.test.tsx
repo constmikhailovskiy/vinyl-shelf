@@ -45,6 +45,17 @@ describe("Landing", () => {
     expect(store.saved).toBeNull();
   });
 
+  it("step 01 opens the shelf's search; step 02 picks the Discogs file straight away", async () => {
+    renderLanding();
+    const step1 = screen.getByText("Search and add").closest("a")!;
+    expect(step1).toHaveAttribute("href", "/shelf?add=1");
+    const step2 = screen.getByText("Or import from Discogs").closest("label")!;
+    expect(step2).toHaveAttribute("for", "csv-file");
+    await userEvent.upload(step2, new File([csv], "c.csv", { type: "text/csv" }));
+    await screen.findByText("shelf page");
+    expect(store.saved).toHaveLength(150);
+  });
+
   it("explains a wrong file and saves nothing", async () => {
     renderLanding();
     await userEvent.upload(screen.getByLabelText("Import from Discogs"), new File(["a,b\n1,2"], "x.csv", { type: "text/csv" }));

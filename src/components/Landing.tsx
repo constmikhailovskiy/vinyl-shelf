@@ -103,8 +103,14 @@ export function Landing() {
       {error && <p className="row-error" role="alert">{error}</p>}
 
       <div className="steps">
-        <div><span className="mono muted">01</span><span>Search and add</span><span className="muted">One record at a time, from the ones you own.</span></div>
-        <div><span className="mono muted">02</span><span>Or import from Discogs</span><span className="muted">Collection → Export, then drop the CSV here.</span></div>
+        {/* The first two steps do what they say: open the shelf's search, or pick (or take a dropped) Discogs file. */}
+        <Link to="/shelf?add=1" className="step-action">
+          <span className="mono muted">01</span><span>Search and add</span><span className="muted">One record at a time, from the ones you own.</span>
+        </Link>
+        <label htmlFor="csv-file" className={`step-action${dragging ? " dragging" : ""}`}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+          <span className="mono muted">02</span><span>Or import from Discogs</span><span className="muted">Collection → Export, then pick or drop the CSV here.</span>
+        </label>
         <div><span className="mono muted">03</span><span>Pull a record</span><span className="muted">Fun facts and what to hear next.</span></div>
       </div>
     </div>
