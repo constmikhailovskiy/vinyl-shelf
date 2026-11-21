@@ -103,10 +103,17 @@ describe("Wishlist page", () => {
 });
 
 describe("header", () => {
-  it("shows Wishlist, after Shelf, only when the shelf has a record", async () => {
+  it("shows Wishlist, after Shelf, even while the shelf is empty", async () => {
     open("/shelf");
-    await screen.findByRole("link", { name: "Shelf" });
-    expect(screen.queryByRole("link", { name: "Wishlist" })).toBeNull();
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Shelf", "Wishlist", "Add a record"]);
+  });
+
+  it("offers Wish in the shelf's search with an empty shelf", async () => {
+    results.albums = [dz(2, "Lush", "Spooky")];
+    open("/shelf?add=1");
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Find or add a record" }), "spooky");
+    expect(await screen.findByRole("button", { name: "Add Spooky by Lush to wishlist" })).toBeInTheDocument();
   });
 
   it("links Wishlist once the shelf has a record", async () => {
@@ -115,14 +122,6 @@ describe("header", () => {
     expect(await screen.findByRole("link", { name: "Wishlist" })).toHaveAttribute("href", "/wishlist");
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Shelf", "Wishlist", "Add a record"]);
-  });
-
-  it("shows Wishlist as soon as the first record lands on the shelf, without leaving the page", async () => {
-    open("/shelf?add=1");
-    await screen.findByRole("link", { name: "Shelf" });
-    expect(screen.queryByRole("link", { name: "Wishlist" })).toBeNull();
-    await saveShelf([owned]);
-    expect(await screen.findByRole("link", { name: "Wishlist" })).toBeInTheDocument();
   });
 
   it("marks only one link as the current page while adding", async () => {

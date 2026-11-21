@@ -67,12 +67,12 @@ describe("header", () => {
     expect(screen.queryByRole("link", { name: "Liked" })).toBeNull();
   });
 
-  it("shows Liked, between Shelf and Add, once a shelf is liked", async () => {
+  it("shows Liked, between Wishlist and Add, once a shelf is liked", async () => {
     await saveLiked("AAAAAAAAAA", shelf("Olena", 3));
     open("/shelf");
     expect(await screen.findByRole("link", { name: "Liked" })).toHaveAttribute("href", "/liked");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Shelf", "Liked", "Add a record"]);
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Shelf", "Wishlist", "Liked", "Add a record"]);
   });
 
   it("shows Liked on /liked even when the list is empty", async () => {

@@ -36,7 +36,7 @@ export interface ShelfViewProps {
   paths?: ShelfPaths;
   /** The shelf's heading; "Shelf" for your own. */
   title?: string;
-  /** Wish actions for search results (present only when your shelf has a record). */
+  /** Wish actions for search results (your own shelf; absent on someone else's). */
   wish?: { has(a: { artist: string; title: string }): boolean; addAlbum(a: Album): Promise<unknown> };
   /** Extra controls next to the heading, such as the Share button on your own shelf. */
   actions?: ReactNode;
@@ -200,7 +200,7 @@ export function ShelfPage() {
             notice={note && (note.error
               ? <p className="row-error" role="alert">{note.text}</p>
               : <p className="wish-import-note mono muted" role="status">{note.text}</p>)}
-            wish={wishActions.enabled && shelf.albums.length > 0 ? wishActions : undefined}
+            wish={wishActions}
           />
         )}
       </main>

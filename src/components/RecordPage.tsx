@@ -16,7 +16,7 @@ export function RecordPage() {
     <div className="page">
       <Header />
       {album ? (
-        <RecordView album={album} cover={shelf.covers[album.id]} shelf={shelf.albums} onRemove={shelf.remove} wish={wish.enabled ? wish : undefined} />
+        <RecordView album={album} cover={shelf.covers[album.id]} shelf={shelf.albums} onRemove={shelf.remove} wish={wish} />
       ) : (
         shelf.loaded && <p className="empty">This record isn't on your shelf.</p>
       )}

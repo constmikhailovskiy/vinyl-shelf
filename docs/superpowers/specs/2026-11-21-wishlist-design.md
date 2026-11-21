@@ -13,7 +13,7 @@ Nothing is bought through the site.
 ## Goals
 
 - **The list:**
-  - A **Wishlist** next to the shelf, available once the shelf has at least one record.
+  - A **Wishlist** next to the shelf, always available, even with an empty shelf *(changed 2026-11-21 at the owner's request; first designed to wait for a first record)*.
   - **Adding:** "Add to wishlist" in search, and "＋ Wish" on recommendations ("Not on your shelf yet").
   - **"Got it"** moves a record from the wishlist onto the shelf. **"Remove"** takes it off the list.
 - **Sharing:** the share link shows the wishlist next to the shelf. "Update shared shelf" uploads both, so there is
@@ -82,12 +82,12 @@ Nothing is bought through the site.
   - It is never counted, sorted, crated or shown on the shelf.
   - *(my call)* `exportShelf()` adds it as `{ shelf, wishlist, myShare }`.
 - **Covers:** the same cover lookup, cached under the existing `cover:<id>` keys (the `deezer:` ids are the record's own).
-- **Gate:** the Wishlist link and buttons appear only when the shelf has at least one record. If the shelf is emptied,
-  the wishlist is kept but hidden until there is a record again *(my call)*.
+- **No gate** *(changed 2026-11-21)*: the Wishlist link and the Wish buttons are always there, also with an empty shelf
+  and for a visitor on a friend's record page. It was first gated on a shelf with a record; the owner dropped that.
 
 ### Wishlist page (owner)
 
-- **Route `/wishlist`**, linked in the header as **Shelf · Wishlist · Liked · Add** when the shelf isn't empty.
+- **Route `/wishlist`**, linked in the header as **Shelf · Wishlist · Liked · Add a record**, always.
 - **Layout:** a grid of covers, two columns on phones. Each card shows the cover, artist, title and year, plus
   **"Got it"** and **"Remove"**.
 - **No record pages** for wishlist records *(my call)*. They aren't on the shelf, so the card is the whole view.

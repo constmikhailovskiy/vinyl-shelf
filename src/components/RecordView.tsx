@@ -72,7 +72,7 @@ export interface RecordViewProps {
   /** Where the back link and Escape go; your shelf by default. */
   backTo?: string;
   backLabel?: string;
-  /** "＋ Wish" on suggestions; absent when the viewer has no shelf of their own. */
+  /** "＋ Wish" on suggestions (into the viewer's own wishlist, also on a friend's record page). */
   wish?: WishForRecs | undefined;
 }
 

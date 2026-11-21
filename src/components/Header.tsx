@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { loadLiked } from "../lib/sharedStore";
-import { loadShelf, onShelfChange } from "../lib/store";
 import { Mark } from "./Mark";
 
 export function Header() {
@@ -11,13 +10,6 @@ export function Header() {
   // "Liked" appears once there is something in it (or while you are on it).
   const [hasLiked, setHasLiked] = useState(false);
   useEffect(() => { loadLiked().then((l) => setHasLiked(l.length > 0)).catch(() => {}); }, [pathname]);
-  // "Wishlist" needs a shelf with at least one record: it is for people keeping their real collection here.
-  const [hasShelf, setHasShelf] = useState(false);
-  useEffect(() => {
-    const check = () => { loadShelf().then((s) => setHasShelf(s.length > 0)).catch(() => {}); };
-    check();
-    return onShelfChange(check); // the first record added from search shows Wishlist straight away
-  }, [pathname]);
   return (
     <header className="header">
       <Link to="/" className="wordmark">
@@ -27,9 +19,8 @@ export function Header() {
       <nav className="nav" aria-label="Main">
         {/* A plain Link: NavLink would mark Shelf current on /shelf?add=1 too, next to "Add a record". */}
         <Link to="/shelf" aria-current={pathname.startsWith("/shelf") ? "page" : undefined}>Shelf</Link>
-        {(hasShelf || pathname === "/wishlist") && (
-          <Link to="/wishlist" aria-current={pathname === "/wishlist" ? "page" : undefined}>Wishlist</Link>
-        )}
+        {/* Always there, even with an empty shelf: you can wish before you've added what you own. */}
+        <Link to="/wishlist" aria-current={pathname === "/wishlist" ? "page" : undefined}>Wishlist</Link>
         {(hasLiked || pathname === "/liked") && (
           <Link to="/liked" aria-current={pathname === "/liked" ? "page" : undefined}>Liked</Link>
         )}

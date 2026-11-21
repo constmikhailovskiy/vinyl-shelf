@@ -20,17 +20,16 @@ const owned: Album = { ...dz(1, "Cocteau Twins", "Heaven Or Las Vegas"), id: "di
 beforeEach(async () => { await clear(); searchAlbums.mockReset(); searchAlbums.mockResolvedValue([]); });
 
 describe("useWishActions", () => {
-  it("is off while the shelf is empty", async () => {
+  it("wishes with an empty shelf too: the wishlist doesn't wait for a first record", async () => {
     const { result } = renderHook(() => useWishActions());
-    await new Promise((r) => setTimeout(r, 20));
-    expect(result.current.enabled).toBe(false);
+    expect(await result.current.addAlbum(dz(2, "Lush", "Spooky"))).toBe("added");
+    expect((await loadWishlist()).map((w) => w.title)).toEqual(["Spooky"]);
   });
 
   it("looks a suggestion up on tap and saves the Deezer match", async () => {
     await saveShelf([owned]);
     searchAlbums.mockResolvedValue([dz(7, "Lush", "Spooky (Remastered)"), dz(8, "Lush", "Spooky")]);
     const { result } = renderHook(() => useWishActions());
-    await waitFor(() => expect(result.current.enabled).toBe(true));
     expect(searchAlbums).not.toHaveBeenCalled();
     expect(await result.current.addRec({ artist: "Lush", title: "Spooky", why: "w" })).toBe("added");
     expect(searchAlbums).toHaveBeenCalledWith("Lush Spooky");
@@ -42,7 +41,6 @@ describe("useWishActions", () => {
     await saveShelf([owned]);
     searchAlbums.mockResolvedValue([dz(9, "Someone Else", "Spooky")]);
     const { result } = renderHook(() => useWishActions());
-    await waitFor(() => expect(result.current.enabled).toBe(true));
     expect(await result.current.addRec({ artist: "Lush", title: "Spooky", why: "w" })).toBe("nomatch");
     expect(await loadWishlist()).toEqual([]);
   });
@@ -50,16 +48,7 @@ describe("useWishActions", () => {
   it("adds a search result straight away", async () => {
     await saveShelf([owned]);
     const { result } = renderHook(() => useWishActions());
-    await waitFor(() => expect(result.current.enabled).toBe(true));
     await result.current.addAlbum(dz(2, "Slowdive", "Souvlaki"));
     await waitFor(() => expect(result.current.has({ artist: "Slowdive", title: "Souvlaki" })).toBe(true));
-  });
-
-  it("turns on as soon as the first record lands on the shelf, without a reload", async () => {
-    const { result } = renderHook(() => useWishActions());
-    await new Promise((r) => setTimeout(r, 20));
-    expect(result.current.enabled).toBe(false);
-    await saveShelf([{ id: "deezer:1", artist: "A", title: "B", year: null, labels: [], catalogNos: [], format: "Album", discs: 1, dateAdded: null }]);
-    await waitFor(() => expect(result.current.enabled).toBe(true));
   });
 });

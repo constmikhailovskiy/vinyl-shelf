@@ -2,25 +2,22 @@ import { useCallback, useEffect, useState } from "react";
 import { albumKey } from "../../shared/normalize";
 import type { Album, Rec } from "../../shared/types";
 import { searchAlbums } from "./api";
-import { loadShelf, onShelfChange } from "./store";
+import { onShelfChange } from "./store";
 import { addWish, isWished, loadWishlist, type Wish } from "./wishlist";
 
 /**
  * Wishing from anywhere: search results and suggestions (also on a friend's shared record page, into *your* wishlist).
- * Off until your shelf has a record. A suggestion is looked up on Deezer only when you tap "＋ Wish".
+ * Always on, even with an empty shelf. A suggestion is looked up on Deezer only when you tap "＋ Wish".
  */
 export function useWishActions() {
-  const [enabled, setEnabled] = useState(false);
   const [wishes, setWishes] = useState<Wish[]>([]);
 
   const reload = useCallback(async () => {
-    const [shelf, list] = await Promise.all([loadShelf(), loadWishlist()]);
-    setEnabled(shelf.length > 0);
-    setWishes(list);
+    setWishes(await loadWishlist());
   }, []);
   useEffect(() => {
     reload().catch(() => {});
-    return onShelfChange(() => { reload().catch(() => {}); }); // turns on with the first record, no reload needed
+    return onShelfChange(() => { reload().catch(() => {}); }); // a record reaching the shelf leaves the wishlist
   }, [reload]);
 
   const has = useCallback((a: { artist: string; title: string }) => isWished(wishes, a), [wishes]);
@@ -39,5 +36,5 @@ export function useWishActions() {
     return "added";
   }, [addAlbum]);
 
-  return { enabled, has, addAlbum, addRec };
+  return { has, addAlbum, addRec };
 }

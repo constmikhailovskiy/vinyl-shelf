@@ -30,7 +30,7 @@ export function SharedRecordPage() {
       {status === "missing" && <p className="empty">This shelf isn't shared any more.</p>}
       {status === "offline" && !shelf && <p className="empty">Couldn't load this shelf right now.</p>}
       {shelf && (album ? (
-        <RecordView album={album} cover={covers[album.id]} shelf={mine} backTo={back} backLabel={`← ${shelf.name}`} wish={wish.enabled ? wish : undefined} />
+        <RecordView album={album} cover={covers[album.id]} shelf={mine} backTo={back} backLabel={`← ${shelf.name}`} wish={wish} />
       ) : (
         <div className="empty">
           <p>This record isn't on this shelf.</p>
