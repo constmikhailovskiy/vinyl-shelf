@@ -46,6 +46,26 @@ export async function deezerLabel(id: number, fetchFn: FetchFn): Promise<string 
   return typeof label === "string" && label.trim() ? label.trim() : null;
 }
 
+/** One Deezer album as a record, or null when Deezer has none. Year left to /api/meta (Deezer dates an edition). */
+export async function deezerAlbum(id: number, fetchFn: FetchFn): Promise<Album | null> {
+  const res = await fetchFn(`${API}/album/${id}`);
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const a = (await res.json()) as DzAlbum & { label?: string; error?: unknown };
+  if (a.error || !a.id || !a.artist?.name) return null;
+  return {
+    id: `deezer:${a.id}`,
+    artist: a.artist.name,
+    title: a.title,
+    year: null,
+    labels: a.label?.trim() ? [a.label.trim()] : [],
+    catalogNos: [],
+    format: FORMAT[a.record_type ?? "album"] ?? "Album",
+    discs: 1,
+    dateAdded: null,
+    deezerAlbumId: a.id,
+  };
+}
+
 export const deezerAlbumUrl = (id: number | string) => `https://www.deezer.com/album/${id}`;
 
 /** The album's Deezer page, or null when Deezer has no matching album. */

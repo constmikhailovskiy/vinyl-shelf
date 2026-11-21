@@ -9,7 +9,7 @@ import { buildFacts } from "./facts";
 import { findCoverArt } from "./coverart";
 import { earliestLabel, findReleaseGroup, firstYear } from "./musicbrainz";
 import type { FetchFn } from "./http";
-import { findDeezerCover, searchDeezer, deezerAlbumUrl, deezerLabel, findDeezerUrl } from "./deezer";
+import { findDeezerCover, searchDeezer, deezerAlbum, deezerAlbumUrl, deezerLabel, findDeezerUrl } from "./deezer";
 import { findAppleMusicUrl, findArtwork } from "./itunes";
 import { anthropicLlm, type Llm } from "./llm";
 import { getCandidates, rankRecs } from "./recs";
@@ -147,6 +147,19 @@ export function createApp(deps: Deps = {}) {
       return c.json({ originalYear: meta.originalYear, label: meta.label });
     } catch {
       return c.json({ originalYear: null, label: null }, 502);
+    }
+  });
+
+  // One Deezer album, for a suggestion's page opened by link or reload (a tap passes the album along instead).
+  app.get("/api/album/:deezerId", async (c) => {
+    const id = Number(c.req.param("deezerId"));
+    if (!/^\d{1,15}$/.test(c.req.param("deezerId")) || !Number.isInteger(id)) return c.json({ album: null }, 400);
+    if (await overLimit(c.env, c.req.header("cf-connecting-ip"), c.env.COVER_LIMITER)) return c.json({ album: null }, 429);
+    try {
+      const album = await deezerAlbum(id, fetchFn);
+      return album ? c.json({ album }) : c.json({ album: null }, 404);
+    } catch {
+      return c.json({ album: null }, 502);
     }
   });
 
