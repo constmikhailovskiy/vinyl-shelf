@@ -55,7 +55,8 @@ button { font: inherit; color: inherit; }
 .row.secondary { color: var(--muted); }
 .row.dragging { background: var(--card); }
 .row-arrow { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px;
-  border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 22px; }
+  border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+.row-arrow svg { display: block; }
 .row-tag { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
 .row-error { margin: 0; padding: 12px var(--gutter); border-bottom: 1px solid var(--rule); color: var(--accent); font-size: 15px; }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); font-size: 14px; line-height: 1.45; }

@@ -99,6 +99,9 @@ describe("Landing", () => {
     expect(scratch.compareDocumentPosition(importRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(scratch).not.toHaveClass("secondary");
     expect(scratch.querySelector(".row-arrow")).not.toBeNull();
+    // A drawn arrow, centred in its circle: the "→" glyph sat on the text baseline and looked off-centre on phones.
+    expect(scratch.querySelector(".row-arrow svg")).not.toBeNull();
+    expect(scratch.querySelector(".row-arrow")!.textContent).toBe("");
     expect(importRow).toHaveClass("secondary");
     expect(importRow.querySelector(".row-arrow")).toBeNull();
   });

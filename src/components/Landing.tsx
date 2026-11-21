@@ -65,12 +65,12 @@ export function Landing() {
       {count === 0 ? (
         <Link to="/shelf?add=1" className="row">
           <span>Start from scratch</span>
-          <span className="row-arrow" aria-hidden="true">→</span>
+          <span className="row-arrow" aria-hidden="true"><ArrowIcon /></span>
         </Link>
       ) : (
         <button type="button" className="row" aria-expanded={confirmFresh} onClick={() => setConfirmFresh((v) => !v)}>
           <span>Start from scratch</span>
-          <span className="row-arrow" aria-hidden="true">→</span>
+          <span className="row-arrow" aria-hidden="true"><ArrowIcon /></span>
         </button>
       )}
       {confirmFresh && count > 0 && (
@@ -115,5 +115,15 @@ export function Landing() {
         <div><span className="mono muted">03</span><span>Pull a record</span><span className="muted">Fun facts and what to hear next.</span></div>
       </div>
     </div>
+  );
+}
+
+/** The row's arrow, drawn: a text "→" sits on the baseline, so it never centres in the circle (worst on phones). */
+function ArrowIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
   );
 }
