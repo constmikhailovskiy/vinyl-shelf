@@ -26,6 +26,18 @@ export async function fetchCover(artist: string, title: string): Promise<string 
   return ((await res.json()) as { url: string | null }).url;
 }
 
+export interface Meta { originalYear: number | null; label: string | null }
+
+/** Original release year and (when `wantLabel`) a label, via our Worker from MusicBrainz/Deezer. Throws on failure. */
+export async function fetchMeta(a: Pick<Album, "artist" | "title" | "deezerAlbumId">, wantLabel: boolean): Promise<Meta> {
+  const p = new URLSearchParams({ artist: a.artist, title: a.title });
+  if (wantLabel) p.set("label", "1");
+  if (wantLabel && a.deezerAlbumId) p.set("deezer", String(a.deezerAlbumId));
+  const res = await fetch(`/api/meta?${p}`);
+  if (!res.ok) throw new Error(`meta lookup ${res.status}`);
+  return (await res.json()) as Meta;
+}
+
 /** Albums to add to the shelf, from Deezer via our Worker. Throws when the search fails. */
 export async function searchAlbums(query: string): Promise<Album[]> {
   const res = await fetch(`/api/search?${new URLSearchParams({ q: query })}`);

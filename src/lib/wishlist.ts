@@ -56,6 +56,11 @@ export async function importWishes(albums: Album[]): Promise<WishImport> {
   return r;
 }
 
+/** Change one wish by id against a fresh read. */
+export async function patchWish(id: string, patch: Partial<Album>): Promise<void> {
+  await set(WISHLIST, ((await get<Wish[]>(WISHLIST)) ?? []).map((w) => (w.id === id ? { ...w, ...patch } : w)));
+}
+
 export async function removeWish(id: string): Promise<void> {
   await set(WISHLIST, ((await get<Wish[]>(WISHLIST)) ?? []).filter((w) => w.id !== id));
 }

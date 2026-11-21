@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Album, CoverInfo } from "../../shared/types";
+import { fillMeta } from "./meta";
 import { getCover, loadShelf, setCover } from "./store";
 import { findCoverWith } from "./useShelf";
-import { addWish, importWishes, loadWishlist, removeWish, takeWish, type Wish } from "./wishlist";
+import { addWish, importWishes, loadWishlist, patchWish, removeWish, takeWish, type Wish } from "./wishlist";
 
 /** The owner's wishlist with covers (same cover cache as the shelf, keyed by the record's own id). */
 export function useWishlist() {
@@ -37,6 +38,7 @@ export function useWishlist() {
         } catch { asked.current.delete(w.id); /* a source failed: try again on the next reload */ }
       }
     })();
+    void fillMeta(fresh, patchWish, (id, patch) => setWishes((list) => list.map((w) => (w.id === id ? { ...w, ...patch } : w))));
   }, [wishes]);
 
   return {

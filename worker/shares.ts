@@ -49,6 +49,7 @@ const AlbumSchema = z.object({
   discogsReleaseId: z.number().int().optional(),
   mbReleaseGroupId: short(64).optional(),
   deezerAlbumId: z.number().int().optional(),
+  originalYear: z.number().int().min(1800).max(2200).nullable().optional(),
 });
 
 const unique = (list: { id: string }[]) => new Set(list.map((a) => a.id)).size === list.length;

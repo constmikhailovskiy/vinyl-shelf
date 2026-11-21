@@ -42,6 +42,7 @@ function renderRecord(album: Album, shelf: Album[] = [album], onRemove = vi.fn(a
 }
 
 beforeEach(() => {
+  api.details = { status: "ok", data: { genres: ["Rock"], styles: ["Dream Pop", "Ethereal"], released: "1990-09-17" } };
   api.facts = { status: "empty" };
   api.recs = { status: "empty" };
   api.detailsCalls = 0;
@@ -55,6 +56,22 @@ describe("RecordView", () => {
     expect(await screen.findByText("Dream Pop, Ethereal")).toBeInTheDocument();
     expect(screen.getByText("17 Sep 1990")).toBeInTheDocument();
     expect(screen.getByText("RTD 120.1187.1")).toBeInTheDocument();
+  });
+
+  it("shows the original release year, and this pressing's date when it is a reissue", async () => {
+    // A 2014 repress of a 1990 album: Discogs dates the pressing, MusicBrainz the album.
+    api.details = { status: "ok", data: { genres: ["Rock"], styles: ["Dream Pop"], released: "2014-04-14" } };
+    renderRecord({ ...heaven, year: 2014, originalYear: 1990 });
+    expect(await screen.findByText("Dream Pop")).toBeInTheDocument();
+    expect(screen.getByText("Released").nextElementSibling).toHaveTextContent(/^1990$/);
+    expect(screen.getByText("Pressing").nextElementSibling).toHaveTextContent("14 Apr 2014");
+  });
+
+  it("shows no Pressing row when the pressing is from the album's own year", async () => {
+    renderRecord({ ...heaven, originalYear: 1990 });
+    expect(await screen.findByText("Dream Pop, Ethereal")).toBeInTheDocument();
+    expect(screen.getByText("Released").nextElementSibling).toHaveTextContent("17 Sep 1990");
+    expect(screen.queryByText("Pressing")).toBeNull();
   });
 
   it("lists fun facts with their source", async () => {

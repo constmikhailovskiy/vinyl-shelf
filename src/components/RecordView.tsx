@@ -110,8 +110,13 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
   }, [navigate, backTo]);
 
   const d = details?.status === "ok" ? details.data : null;
+  // The pressing (Discogs date, else the CSV year) and the album's first release (MusicBrainz) can differ: a reissue.
+  const pressing = d?.released ? fmtDate(d.released) : album.year ? String(album.year) : null;
+  const pressingYear = d?.released ? Number(d.released.slice(0, 4)) : album.year;
+  const reissue = album.originalYear != null && pressingYear != null && pressingYear !== album.originalYear;
   const rows: [string, string | null, boolean?][] = [
-    ["Released", d?.released ? fmtDate(d.released) : album.year ? String(album.year) : null],
+    ["Released", reissue ? String(album.originalYear) : pressing ?? (album.originalYear != null ? String(album.originalYear) : null)],
+    ["Pressing", reissue ? pressing : null],
     ["Label", album.labels.join(" · ") || null],
     ["Cat. no.", album.catalogNos[0] ?? null, true],
     ["Format", album.format || null],

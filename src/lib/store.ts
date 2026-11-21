@@ -11,9 +11,19 @@ export function mergeAlbums(existing: Album[], incoming: Album[]): Album[] {
   // Discogs exports one row per copy: keep one album per release.
   const fresh = new Map(incoming.map((a) => [a.id, a]));
   incoming = [...fresh.values()];
-  const merged = existing.map((a) => fresh.get(a.id) ?? a);
+  // A re-import replaces the Discogs fields but keeps what was looked up since (original year, filled label time).
+  const merged = existing.map((a) => {
+    const f = fresh.get(a.id);
+    if (!f) return a;
+    return { ...f, ...(a.originalYear !== undefined ? { originalYear: a.originalYear } : {}), ...(a.metaAt ? { metaAt: a.metaAt } : {}) };
+  });
   const known = new Set(existing.map((a) => a.id));
   return [...merged, ...incoming.filter((a) => !known.has(a.id))];
+}
+
+/** Change one record by id against a fresh read, so adds or removes made meanwhile are kept. */
+export async function patchAlbum(id: string, patch: Partial<Album>): Promise<void> {
+  await set(SHELF, ((await get<Album[]>(SHELF)) ?? []).map((a) => (a.id === id ? { ...a, ...patch } : a)));
 }
 
 export async function loadShelf(): Promise<Album[]> {

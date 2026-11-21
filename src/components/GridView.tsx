@@ -4,6 +4,7 @@ import type { CoverInfo } from "../../shared/types";
 import type { Group } from "../lib/group";
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 import { rememberScroll } from "./SpinesView";
+import { shownYear } from "../lib/meta";
 
 export function GridView({ groups, covers, paths = OWN_PATHS }: { groups: Group[]; covers: Record<string, CoverInfo>; paths?: ShelfPaths }) {
   return (
@@ -31,7 +32,7 @@ export function GridView({ groups, covers, paths = OWN_PATHS }: { groups: Group[
                     <div className="cell-text">
                       <span className="cell-artist">{a.artist}</span>
                       <i>{a.title}</i>
-                      <span className="muted">{[a.year, a.labels[0]].filter(Boolean).join(" · ")}</span>
+                      <span className="muted">{[shownYear(a), a.labels[0]].filter(Boolean).join(" · ")}</span>
                     </div>
                     <span className="mono muted cell-cat">{a.catalogNos[0]}</span>
                   </div>

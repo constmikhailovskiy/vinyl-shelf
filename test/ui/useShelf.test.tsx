@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({ shelf: [] as Album[], covers: new Map<string, 
 vi.mock("../../src/lib/store", () => ({
   loadShelf: async () => state.shelf,
   saveShelf: async (a: Album[]) => { state.shelf = a; },
+  patchAlbum: async (id: string, patch: Partial<Album>) => { state.shelf = state.shelf.map((a) => (a.id === id ? { ...a, ...patch } : a)); },
   removeAlbum: async () => state.shelf,
   getCover: async (id: string) => state.covers.get(id),
   setCover: async (id: string, c: CoverInfo) => { state.covers.set(id, c); },

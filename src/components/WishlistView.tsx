@@ -1,5 +1,6 @@
 import { colorFromString } from "../../shared/normalize";
 import type { CoverInfo, SharedAlbum } from "../../shared/types";
+import { shownYear } from "../lib/meta";
 
 /** What a visitor's claim buttons need (provided by useClaims on a shared wishlist). */
 export interface ClaimState {
@@ -39,7 +40,7 @@ export function WishlistView({ items, covers, mode }: { items: SharedAlbum[]; co
               <div className="cell-text">
                 <span className="cell-artist">{a.artist}</span>
                 <i>{a.title}</i>
-                {a.year && <span className="muted">{a.year}</span>}
+                {shownYear(a) && <span className="muted">{shownYear(a)}</span>}
               </div>
             </div>
             {mode.kind === "owner" && (

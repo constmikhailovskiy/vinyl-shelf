@@ -7,8 +7,9 @@ import { getDetails } from "./discogs";
 import type { Env } from "./env";
 import { buildFacts } from "./facts";
 import { findCoverArt } from "./coverart";
+import { earliestLabel, findReleaseGroup, firstYear } from "./musicbrainz";
 import type { FetchFn } from "./http";
-import { findDeezerCover, searchDeezer, deezerAlbumUrl, findDeezerUrl } from "./deezer";
+import { findDeezerCover, searchDeezer, deezerAlbumUrl, deezerLabel, findDeezerUrl } from "./deezer";
 import { findAppleMusicUrl, findArtwork } from "./itunes";
 import { anthropicLlm, type Llm } from "./llm";
 import { getCandidates, rankRecs } from "./recs";
@@ -116,6 +117,36 @@ export function createApp(deps: Deps = {}) {
       return c.json({ url });
     } catch {
       return c.json({ url: null }, 502);
+    }
+  });
+
+  // Original release year (MusicBrainz) and, when asked, a label: for records added without Discogs details,
+  // and for reissues whose pressing year isn't the album's. Hits are cached; MusicBrainz allows ~1 request a second.
+  app.get("/api/meta", async (c) => {
+    const artist = c.req.query("artist") ?? "";
+    const title = c.req.query("title") ?? "";
+    if (!artist || !title) return c.json({ originalYear: null, label: null }, 400);
+    const wantLabel = c.req.query("label") === "1";
+    const deezerId = Number(c.req.query("deezer"));
+    const key = `meta:${albumKey(artist, title)}`;
+    type Meta = { originalYear: number | null; label: string | null; labelAsked?: boolean; groupId?: string };
+    try {
+      let meta = await c.env.KV.get<Meta>(key, "json");
+      if (meta && (!wantLabel || meta.labelAsked)) return c.json({ originalYear: meta.originalYear, label: meta.label });
+      if (await overLimit(c.env, c.req.header("cf-connecting-ip"), c.env.COVER_LIMITER)) return c.json({ originalYear: null, label: null }, 429);
+      if (!meta) {
+        const group = await findReleaseGroup(artist, title, fetchFn);
+        meta = { originalYear: firstYear(group), label: null, ...(group ? { groupId: group.id } : {}) };
+      }
+      if (wantLabel) {
+        meta.label = Number.isInteger(deezerId) && deezerId > 0 ? await deezerLabel(deezerId, fetchFn)
+          : meta.groupId ? await earliestLabel(meta.groupId, fetchFn) : null;
+        meta.labelAsked = true;
+      }
+      if (meta.originalYear !== null || meta.label !== null) await c.env.KV.put(key, JSON.stringify(meta), { expirationTtl: 30 * DAY });
+      return c.json({ originalYear: meta.originalYear, label: meta.label });
+    } catch {
+      return c.json({ originalYear: null, label: null }, 502);
     }
   });
 

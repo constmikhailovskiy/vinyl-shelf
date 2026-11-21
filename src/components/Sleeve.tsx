@@ -1,13 +1,14 @@
 import { colorFromString } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
 import { vinylColor } from "../lib/vinylColor";
+import { shownYear } from "../lib/meta";
 
 const GROOVES = [46, 42, 38, 33, 28, 23];
 
 /** The phone record header: the sleeve, with the vinyl sliding out of it. The label takes the cover's colour. */
 export function Sleeve({ album, cover }: { album: Album; cover: CoverInfo | undefined }) {
   const tone = cover?.color ? cover : colorFromString(album.labels[0] ?? album.artist);
-  const bottom = [album.labels[0], album.year].filter(Boolean).join(" · ");
+  const bottom = [album.labels[0], shownYear(album)].filter(Boolean).join(" · ");
   // Coloured pressings from the Discogs format ("LP, Album, Ltd, Whi"); classic black otherwise.
   const pressing = vinylColor(album.format);
   const disc = pressing?.fill ?? "#0e0d0c";

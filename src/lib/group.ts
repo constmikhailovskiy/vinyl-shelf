@@ -1,5 +1,6 @@
 import type { Album } from "../../shared/types";
 import { fmtMonth } from "./dates";
+import { shownYear } from "./meta";
 
 export type SortKey = "label" | "artist" | "year" | "added";
 export interface Group { name: string; items: Album[] }
@@ -16,7 +17,7 @@ function groupBy(albums: Album[], nameOf: (a: Album) => string): Map<string, Alb
 }
 
 const byArtistThenYear = (a: Album, b: Album) =>
-  collator.compare(a.artist, b.artist) || (a.year ?? 0) - (b.year ?? 0) || collator.compare(a.title, b.title);
+  collator.compare(a.artist, b.artist) || (shownYear(a) ?? 0) - (shownYear(b) ?? 0) || collator.compare(a.title, b.title);
 
 /** Groups for the shelf, in display order. */
 export function groupAlbums(albums: Album[], key: SortKey): Group[] {
@@ -36,10 +37,10 @@ export function groupAlbums(albums: Album[], key: SortKey): Group[] {
       .map(([name, items]) => ({ name, items: [...items].sort(byArtistThenYear) }));
   }
   if (key === "year") {
-    const m = groupBy(albums, (a) => (a.year ? `${Math.floor(a.year / 10) * 10}s` : "Unknown year"));
+    const m = groupBy(albums, (a) => { const y = shownYear(a); return y ? `${Math.floor(y / 10) * 10}s` : "Unknown year"; });
     return [...m.entries()]
       .sort(([x], [y]) => (x.startsWith("U") ? 1 : y.startsWith("U") ? -1 : x.localeCompare(y)))
-      .map(([name, items]) => ({ name, items: [...items].sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || byArtistThenYear(a, b)) }));
+      .map(([name, items]) => ({ name, items: [...items].sort((a, b) => (shownYear(a) ?? 0) - (shownYear(b) ?? 0) || byArtistThenYear(a, b)) }));
   }
   const sorted = [...albums].sort((a, b) => (b.dateAdded ?? "").localeCompare(a.dateAdded ?? ""));
   const m = groupBy(sorted, (a) => (a.dateAdded ? fmtMonth(a.dateAdded) : "Unknown date"));

@@ -15,7 +15,7 @@ const cutList = (xs: string[]) => xs.slice(0, 10).map((x) => cut(x, 100));
  * to the server's limits, so one odd box set can't make the whole shelf unshareable.
  */
 export function toSharedAlbum(a: Album): SharedAlbum {
-  const { id, year, dateAdded, discogsReleaseId, mbReleaseGroupId, deezerAlbumId } = a;
+  const { id, year, dateAdded, discogsReleaseId, mbReleaseGroupId, deezerAlbumId, originalYear } = a;
   return {
     id, year, dateAdded,
     artist: cut(a.artist, 300),
@@ -27,6 +27,7 @@ export function toSharedAlbum(a: Album): SharedAlbum {
     ...(discogsReleaseId !== undefined ? { discogsReleaseId } : {}),
     ...(mbReleaseGroupId !== undefined ? { mbReleaseGroupId } : {}),
     ...(deezerAlbumId !== undefined ? { deezerAlbumId } : {}),
+    ...(originalYear !== undefined ? { originalYear } : {}),
   };
 }
 

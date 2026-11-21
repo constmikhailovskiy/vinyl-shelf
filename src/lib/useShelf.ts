@@ -4,7 +4,8 @@ import type { Album, CoverInfo } from "../../shared/types";
 import { fetchCover } from "./api";
 import { coverColor, resolveCover, type CoverDeps } from "./covers";
 import { createRateQueue } from "./queue";
-import { getCover, loadShelf, removeAlbum, saveShelf, setCover } from "./store";
+import { fillMeta } from "./meta";
+import { getCover, loadShelf, patchAlbum, removeAlbum, saveShelf, setCover } from "./store";
 
 
 // About 4 lookups a second: a 150-record import fills in within a minute, well under Deezer's limits.
@@ -36,6 +37,7 @@ export function useShelf() {
   const [attempted, setAttempted] = useState<Set<string>>(new Set());
   const markAttempted = (id: string) => setAttempted((s) => new Set(s).add(id));
   const run = useRef(0);
+  const patched = (id: string, patch: Partial<Album>) => setAlbums((list) => list.map((a) => (a.id === id ? { ...a, ...patch } : a)));
 
   useEffect(() => {
     const token = ++run.current;
@@ -44,6 +46,8 @@ export function useShelf() {
       if (token !== run.current) return;
       setAlbums(shelf);
       setLoaded(true);
+      // Original years and missing labels: their own slower lane, alongside the covers.
+      void fillMeta(shelf, patchAlbum, patched, () => token === run.current);
       for (const album of shelf) {
         if (token !== run.current) return;
         const cached = await getCover(album.id);
@@ -73,6 +77,7 @@ export function useShelf() {
       // A source failed; the next visit tries again.
     }
     markAttempted(a.id);
+    void fillMeta([a], patchAlbum, patched);
   }, []);
 
   const resolved = albums.filter((a) => attempted.has(a.id)).length;

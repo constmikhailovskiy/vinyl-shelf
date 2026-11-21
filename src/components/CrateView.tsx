@@ -6,6 +6,7 @@ import { clampIndex, crateOrder, stackSlots, startIndex } from "../lib/crate";
 import type { Group } from "../lib/group";
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 import { rememberScroll } from "./SpinesView";
+import { shownYear } from "../lib/meta";
 
 /** sessionStorage key for your own shelf: the id of the record in front, so "← Crate" comes back to it. */
 export const CRATE_KEY = OWN_PATHS.crateKey;
@@ -116,7 +117,7 @@ export function CrateView({ groups, covers, paths = OWN_PATHS }: { groups: Group
       <div className="crate-meta">
         <span className="crate-artist">{album.artist}</span>
         <h2>{album.title}</h2>
-        <span className="mono muted">{[album.year, album.labels[0], album.catalogNos[0]].filter(Boolean).join(" · ")}</span>
+        <span className="mono muted">{[shownYear(album), album.labels[0], album.catalogNos[0]].filter(Boolean).join(" · ")}</span>
       </div>
 
       <div className="crate-controls">

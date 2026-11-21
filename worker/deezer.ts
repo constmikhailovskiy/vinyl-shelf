@@ -38,6 +38,14 @@ export async function findDeezerCover(artist: string, title: string, fetchFn: Fe
   return (await findDeezerAlbum(artist, title, fetchFn, true))?.cover_xl ?? null;
 }
 
+/** The label Deezer lists for one of its albums, or null. (Its date is that edition's, often a reissue: not used.) */
+export async function deezerLabel(id: number, fetchFn: FetchFn): Promise<string | null> {
+  const res = await fetchFn(`${API}/album/${id}`);
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const label = ((await res.json()) as { label?: unknown }).label;
+  return typeof label === "string" && label.trim() ? label.trim() : null;
+}
+
 export const deezerAlbumUrl = (id: number | string) => `https://www.deezer.com/album/${id}`;
 
 /** The album's Deezer page, or null when Deezer has no matching album. */

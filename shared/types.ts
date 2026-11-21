@@ -12,6 +12,10 @@ export interface Album {
   discogsReleaseId?: number;
   mbReleaseGroupId?: string;
   deezerAlbumId?: number;
+  /** The album's first release year (MusicBrainz), when it differs from or fills in `year` (the pressing's). null: looked, none. */
+  originalYear?: number | null;
+  /** When the original year and label were last looked up. */
+  metaAt?: string;
 }
 
 export type Ink = "#141414" | "#F4F3EF";
@@ -60,7 +64,7 @@ export interface Rec extends Candidate {
 
 /** One album as stored in a shared shelf: the shelf fields only, nothing local to the owner's browser. */
 export type SharedAlbum = Pick<Album, "id" | "artist" | "title" | "year" | "labels" | "catalogNos" | "format" | "discs"
-  | "dateAdded" | "discogsReleaseId" | "mbReleaseGroupId" | "deezerAlbumId">;
+  | "dateAdded" | "discogsReleaseId" | "mbReleaseGroupId" | "deezerAlbumId" | "originalYear">;
 
 /** A shared shelf as viewers get it: never the owner key or its hash. */
 export interface PublicShare { name: string; albums: SharedAlbum[]; wishlist: SharedAlbum[]; createdAt: string; updatedAt: string }
