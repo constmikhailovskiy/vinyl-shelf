@@ -1,12 +1,11 @@
 import { useEffect, useState, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { parseDiscogsCsv } from "../lib/csv";
+import { readCollection } from "../lib/csv";
 import { loadShelf, mergeAlbums, saveShelf } from "../lib/store";
 import { FilmBackdrop } from "./FilmBackdrop";
 import { Header } from "./Header";
 import { Mark } from "./Mark";
 
-const WRONG_FILE = "This doesn't look like a Discogs collection export. On Discogs: Collection → Export → Download.";
 
 export function Landing() {
   const navigate = useNavigate();
@@ -21,9 +20,9 @@ export function Landing() {
 
   async function importFile(file: File | undefined) {
     if (!file) return;
-    const result = parseDiscogsCsv(await file.text());
+    const result = readCollection(await file.text());
     if (!("albums" in result)) {
-      setError(WRONG_FILE);
+      setError(result.error);
       return;
     }
     setError(null);

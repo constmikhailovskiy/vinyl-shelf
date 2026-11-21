@@ -50,3 +50,15 @@ export function parseDiscogsCsv(text: string): { albums: Album[]; kind: DiscogsE
   if (albums.length === 0) return { error: "empty" };
   return { albums, kind: fields.includes("CollectionFolder") ? "collection" : "wantlist" };
 }
+
+/** Why a file was refused, worded for the place you dropped it. */
+export const NOT_COLLECTION = "This doesn't look like a Discogs collection export. On Discogs: Collection → Export → Download.";
+export const WANTLIST_NOT_COLLECTION = "This looks like your wantlist, not your collection. On Discogs: Collection → Export → Download.";
+
+/** A collection export's albums, or the message to show (a wantlist would put wished records on the shelf). */
+export function readCollection(text: string): { albums: Album[] } | { error: string } {
+  const r = parseDiscogsCsv(text);
+  if (!("albums" in r)) return { error: NOT_COLLECTION };
+  if (r.kind === "wantlist") return { error: WANTLIST_NOT_COLLECTION };
+  return { albums: r.albums };
+}

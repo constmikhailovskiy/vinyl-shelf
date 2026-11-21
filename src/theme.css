@@ -466,8 +466,8 @@ button.row.secondary { color: var(--muted); }
 .claim-note { color: var(--accent); }
 
 /* Wishlist: import a Discogs wantlist. A label styled as the ghost button, also a drop target. */
-.wish-import { display: inline-flex; align-items: center; font-size: 14px; }
-.wish-import.dragging { color: var(--fg); border-color: var(--accent); background: var(--card); }
+.csv-import, .wish-import { display: inline-flex; align-items: center; font-size: 14px; }
+.csv-import.dragging, .wish-import.dragging { color: var(--fg); border-color: var(--accent); background: var(--card); }
 .wish-import-note { margin: 0; padding: 12px var(--gutter); border-bottom: 1px solid var(--rule); font-size: 13px; }
 
 /* Easter egg loader (Slowdive, "Souvlaki"): grill marks roll up so the skewer turns; embers flicker. */
@@ -483,3 +483,6 @@ button.row.secondary { color: var(--muted); }
 .empty p { margin: 0 0 16px; }
 .empty-action { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
 @media (max-width: 640px) { .nav-more { display: none; } }
+/* A search row's two buttons are equals in size; the row tap and the brighter text tell which list you're on. */
+.add-actions .ghost { min-height: 36px; font-size: 13px; }
+.add-actions .add-primary { color: var(--fg); border-color: var(--accent); }

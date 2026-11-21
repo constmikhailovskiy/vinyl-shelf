@@ -5,7 +5,7 @@ import { fetchCover } from "./api";
 import { coverColor, resolveCover, type CoverDeps } from "./covers";
 import { createRateQueue } from "./queue";
 import { fillMeta } from "./meta";
-import { getCover, loadShelf, patchAlbum, removeAlbum, saveShelf, setCover } from "./store";
+import { getCover, loadShelf, mergeAlbums, patchAlbum, removeAlbum, saveShelf, setCover } from "./store";
 
 
 // About 4 lookups a second: a 150-record import fills in within a minute, well under Deezer's limits.
@@ -37,6 +37,8 @@ export function useShelf() {
   const [attempted, setAttempted] = useState<Set<string>>(new Set());
   const markAttempted = (id: string) => setAttempted((s) => new Set(s).add(id));
   const run = useRef(0);
+  // Bumped after an import: the loop below reloads the shelf and looks up covers for what's new.
+  const [version, setVersion] = useState(0);
   const patched = (id: string, patch: Partial<Album>) => setAlbums((list) => list.map((a) => (a.id === id ? { ...a, ...patch } : a)));
 
   useEffect(() => {
@@ -62,7 +64,7 @@ export function useShelf() {
       }
     })();
     return () => { run.current++; };
-  }, []);
+  }, [version]);
 
   const remove = useCallback(async (id: string) => setAlbums(await removeAlbum(id)), []);
   const add = useCallback(async (a: Album) => {
@@ -83,6 +85,17 @@ export function useShelf() {
     })();
   }, []);
 
+  /** A Discogs collection merged in; says how many records were new and how many were already here. */
+  const importAll = useCallback(async (incoming: Album[]) => {
+    const before = await loadShelf();
+    const had = new Set(before.map((a) => a.id));
+    const ids = new Set(incoming.map((a) => a.id));
+    const existing = [...ids].filter((id) => had.has(id)).length;
+    await saveShelf(mergeAlbums(before, incoming));
+    setVersion((v) => v + 1);
+    return { added: ids.size - existing, existing };
+  }, []);
+
   const resolved = albums.filter((a) => attempted.has(a.id)).length;
-  return { albums, covers, resolved, loaded, remove, add };
+  return { albums, covers, resolved, loaded, remove, add, importAll };
 }

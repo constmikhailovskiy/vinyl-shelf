@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { albumKey } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
@@ -6,6 +6,8 @@ import { groupAlbums, type SortKey } from "../lib/group";
 import { searchAlbums } from "../lib/api";
 import { useShelf } from "../lib/useShelf";
 import { AddSearch } from "./AddSearch";
+import { CsvImport } from "./CsvImport";
+import { readCollection } from "../lib/csv";
 import { CrateView } from "./CrateView";
 import { SharePanel } from "./SharePanel";
 import { GridView } from "./GridView";
@@ -38,17 +40,24 @@ export interface ShelfViewProps {
   wish?: { has(a: { artist: string; title: string }): boolean; addAlbum(a: Album): Promise<unknown> };
   /** Extra controls next to the heading, such as the Share button on your own shelf. */
   actions?: ReactNode;
+  /** Your own shelf: "Import Discogs collection", and the line saying what an import did. */
+  importer?: ReactNode;
+  notice?: ReactNode;
 }
 
 const folded = (q: string) => albumKey("", q).slice(1);
 
 export function ShelfView({
-  albums, covers, resolved, searchAlbums, onAdd, onUndoAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf", actions, wish,
+  albums, covers, resolved, searchAlbums, onAdd, onUndoAdd, autoFocusSearch = false, readOnly = false, paths = OWN_PATHS, title = "Shelf", actions, importer, notice, wish,
 }: ShelfViewProps) {
   const [query, setQuery] = useState("");
   // The search opens across the toolbar while it has focus or holds a query; the view switch and pills step aside.
   const [searchFocused, setSearchFocused] = useState(autoFocusSearch);
   const searching = searchFocused || query !== "";
+  const searchBox = useRef<HTMLInputElement>(null);
+  const locationKey = useLocation().key;
+  // autoFocus only works on a fresh page; "Add a record" clicked while already on the shelf must focus too.
+  useEffect(() => { if (autoFocusSearch) searchBox.current?.focus(); }, [autoFocusSearch, locationKey]);
   const isPhone = useIsPhone();
   // A phone and a desktop each remember their own view, so one never changes the other.
   // Unless chosen, a small shelf opens as a grid: a handful of spines on an empty wall looks lost.
@@ -62,6 +71,7 @@ export function ShelfView({
     return q ? albums.filter((a) => albumKey(a.artist, a.title).includes(q)) : albums;
   }, [albums, query]);
   const groups = useMemo(() => groupAlbums(shown, sort), [shown, sort]);
+  const ownedKeys = useMemo(() => new Set(albums.map((a) => albumKey(a.artist, a.title))), [albums]);
 
   // On someone else's shelf the choice lasts for this visit only: it is about how you look, not your settings.
   const save = (key: string, v: string) => { if (!readOnly) writePref(key, v); };
@@ -80,6 +90,7 @@ export function ShelfView({
           {resolved < albums.length && (
             <span className="mono muted">{`fetching covers ${resolved}/${albums.length}`}</span>
           )}
+          {importer}
         </div>
         <div className="toolbar-controls">
           <div className="segmented" role="group" aria-label="View">
@@ -97,8 +108,8 @@ export function ShelfView({
                 type="search"
                 aria-label={readOnly ? "Find a record" : "Find or add a record"}
                 placeholder={readOnly ? "Find a record" : "Find or add a record"}
+                ref={searchBox}
                 value={query}
-                autoFocus={autoFocusSearch}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setSearchFocused(false)}
                 onKeyDown={(e) => {
@@ -111,9 +122,31 @@ export function ShelfView({
           </div>
         </div>
       </div>
-      {!readOnly && searchAlbums && onAdd && <AddSearch query={query} owned={albums} searchAlbums={searchAlbums} onAdd={onAdd} wish={wish} {...(onUndoAdd ? { onUndoAdd } : {})} />}
+      {notice}
+      {!readOnly && searchAlbums && onAdd && (
+        <AddSearch
+          query={query}
+          searchAlbums={searchAlbums}
+          heading="Add to shelf"
+          primary={{
+            label: "Add",
+            name: (a) => `Add ${a.title} by ${a.artist} to shelf`,
+            done: "On your shelf",
+            has: (a) => ownedKeys.has(albumKey(a.artist, a.title)),
+            add: onAdd,
+            ...(onUndoAdd ? { undo: onUndoAdd, undoName: (a: Album) => `Undo adding ${a.title}` } : {}),
+          }}
+          secondary={wish && {
+            label: "Wish",
+            name: (a) => `Add ${a.title} by ${a.artist} to wishlist`,
+            done: "Wished ✓",
+            has: (a) => wish.has(a),
+            add: (a) => wish.addAlbum(a),
+          }}
+        />
+      )}
       {albums.length === 0 ? (
-        <p className="empty">{readOnly ? "This shelf is empty." : "Your shelf is empty. Import a Discogs CSV on the start page, or search above to add records one by one."}</p>
+        <p className="empty">{readOnly ? "This shelf is empty." : "Your shelf is for the records you own. Search above to add them one by one, or import your Discogs collection."}</p>
       ) : shown.length === 0 ? (
         <p className="empty">{readOnly ? `No records on this shelf match “${query}”.` : `No records on your shelf match “${query}”.`}</p>
       ) : view === "crate" ? (
@@ -131,6 +164,14 @@ export function ShelfPage() {
   const shelf = useShelf();
   const wishActions = useWishActions();
   const adding = useLocation().search.includes("add=1");
+  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
+
+  async function importFile(file: File) {
+    const r = readCollection(await file.text());
+    if (!("albums" in r)) return setNote({ text: r.error, error: true });
+    const { added, existing } = await shelf.importAll(r.albums);
+    setNote({ text: [`Added ${added}`, existing ? `${existing} already on your shelf` : ""].filter(Boolean).join(" · "), error: false });
+  }
   // Come back from a record to the same place on the shelf.
   useEffect(() => {
     if (!shelf.loaded) return;
@@ -152,6 +193,11 @@ export function ShelfPage() {
             onUndoAdd={(a) => shelf.remove(a.id)}
             autoFocusSearch={adding}
             actions={<SharePanel albums={shelf.albums} />}
+            importer={<CsvImport id="collection-file" label="Import Discogs collection" name="Import your Discogs collection"
+              onFile={(f) => void importFile(f)} />}
+            notice={note && (note.error
+              ? <p className="row-error" role="alert">{note.text}</p>
+              : <p className="wish-import-note mono muted" role="status">{note.text}</p>)}
             wish={wishActions.enabled && shelf.albums.length > 0 ? wishActions : undefined}
           />
         )}

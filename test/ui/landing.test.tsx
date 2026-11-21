@@ -38,6 +38,13 @@ describe("Landing", () => {
     expect(store.saved).toHaveLength(150);
   });
 
+  it("refuses a wantlist export, so wished records don't land on the shelf", async () => {
+    renderLanding();
+    await userEvent.upload(screen.getByLabelText("Import from Discogs"), new File(["Catalog#,Artist,Title,Label,Format,Rating,Released,release_id,Notes\nx,Lush,Spooky,4AD,LP,,1992,123456,\n"], "w.csv", { type: "text/csv" }));
+    expect(await screen.findByText(/looks like your wantlist, not your collection/)).toBeInTheDocument();
+    expect(store.saved).toBeNull();
+  });
+
   it("explains a wrong file and saves nothing", async () => {
     renderLanding();
     await userEvent.upload(screen.getByLabelText("Import from Discogs"), new File(["a,b\n1,2"], "x.csv", { type: "text/csv" }));

@@ -1,31 +1,47 @@
 import { useEffect, useRef, useState } from "react";
-import { albumKey } from "../../shared/normalize";
 import type { Album } from "../../shared/types";
+
+/** One thing a search result can be added to (the shelf, or the wishlist). */
+export interface AddAction {
+  /** Button text, short: "Add", "Wish", "I own it". */
+  label: string;
+  /** Spoken button name for one result, e.g. "Add Spooky by Lush to shelf". */
+  name(a: Album): string;
+  /** Status once there: "On your shelf", "Wished ✓". */
+  done: string;
+  has(a: Album): boolean;
+  add(a: Album): Promise<unknown>;
+  /** Takes back an add made from this list (offered as Undo in the row). */
+  undo?(a: Album): Promise<unknown>;
+  /** Spoken name of that Undo, e.g. "Undo adding Spooky". */
+  undoName?(a: Album): string;
+}
 
 export interface AddSearchProps {
   query: string;
-  owned: Album[];
   searchAlbums(q: string): Promise<Album[]>;
-  onAdd(a: Album): Promise<void>;
-  /** Takes back a record added from this list: the row offers Undo, since the whole row is a tap target. */
-  onUndoAdd?(a: Album): Promise<void>;
-  /** Present when the shelf has a record: each result can also go on the wishlist. */
-  wish?: { has(a: { artist: string; title: string }): boolean; addAlbum(a: Album): Promise<unknown> };
+  heading: string;
+  /** What a tap on the row does: the list you're on. */
+  primary: AddAction;
+  /** The other list, as a quieter button. */
+  secondary?: AddAction | undefined;
+  /** Once the secondary has it, the primary is off (an owned record can't be wished for). */
+  secondaryBlocks?: boolean;
 }
 
 // Deezer reads quotes and colons as search syntax; keep the visitor's text plain.
 const plain = (q: string) => q.replace(/[":]/g, " ").trim();
 
-/** "Add to shelf" results from Deezer for the text typed in the shelf search. */
-export function AddSearch({ query, owned, searchAlbums, onAdd, onUndoAdd, wish }: AddSearchProps) {
+/** Deezer results for what's typed in a list's search: added to that list by a tap, or to the other by its button. */
+export function AddSearch({ query, searchAlbums, heading, primary, secondary, secondaryBlocks = false }: AddSearchProps) {
   const [results, setResults] = useState<Album[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
-  const [added, setAdded] = useState<Set<string>>(new Set());
-  // Wished from this list: shown at once, without waiting for the wishlist to reload.
-  const [wishedHere, setWishedHere] = useState<Set<string>>(new Set());
+  // Added from this list, shown at once (before the list reloads); `primaryHere` rows offer Undo.
+  const [primaryHere, setPrimaryHere] = useState<Set<string>>(new Set());
+  const [secondaryHere, setSecondaryHere] = useState<Set<string>>(new Set());
   // Adds still being saved, so an Undo tapped straight away waits for its add instead of racing it.
-  const pending = useRef(new Map<string, Promise<void>>());
-  const forget = (id: string) => setAdded((s) => { const n = new Set(s); n.delete(id); return n; });
+  const pending = useRef(new Map<string, Promise<unknown>>());
+  const without = (id: string) => (s: Set<string>) => { const n = new Set(s); n.delete(id); return n; };
 
   useEffect(() => {
     const q = plain(query);
@@ -41,71 +57,69 @@ export function AddSearch({ query, owned, searchAlbums, onAdd, onUndoAdd, wish }
   }, [query, searchAlbums]);
 
   if (plain(query).length < 3) return null;
-  const ownedKeys = new Set(owned.map((a) => albumKey(a.artist, a.title)));
 
   return (
-    <section className="add-results" aria-label="Add to shelf">
-      <div className="section-head"><h2>Add to shelf</h2><span className="muted">From Deezer</span></div>
+    <section className="add-results" aria-label={heading}>
+      <div className="section-head"><h2>{heading}</h2><span className="muted">From Deezer</span></div>
       {state === "loading" && results.length === 0 && <p className="quiet">Searching…</p>}
       {state === "error" && <p className="quiet">Couldn't search right now. Try again in a moment.</p>}
       {state === "idle" && results.length === 0 && <p className="quiet">No albums found.</p>}
       {results.map((a) => {
-        const own = ownedKeys.has(albumKey(a.artist, a.title)) || added.has(a.id);
-        // Marked added at once, so Undo is there right after the tap (the add itself also waits for the save).
-        const add = async () => {
-          setAdded((s) => new Set(s).add(a.id));
-          const p = onAdd(a);
+        const inPrimary = primary.has(a) || primaryHere.has(a.id);
+        const inSecondary = !!secondary && (secondary.has(a) || secondaryHere.has(a.id));
+        const blocked = inSecondary && secondaryBlocks;
+        const open = !inPrimary && !blocked;
+        // Marked at once, so Undo is there right after the tap.
+        const addPrimary = async () => {
+          setPrimaryHere((s) => new Set(s).add(a.id));
+          const p = primary.add(a);
           pending.current.set(a.id, p);
-          try { await p; } catch { forget(a.id); } finally { pending.current.delete(a.id); }
+          try { await p; } catch { setPrimaryHere(without(a.id)); } finally { pending.current.delete(a.id); }
         };
         const undo = async () => {
           await pending.current.get(a.id)?.catch(() => {});
-          await onUndoAdd?.(a);
-          forget(a.id);
+          await primary.undo?.(a);
+          setPrimaryHere(without(a.id));
         };
-        // The whole row adds on click (a bigger target); the Add button stays for keyboard and screen readers.
-        // Clicks on the button itself are left to the button, so one click adds once.
+        const addSecondary = async () => {
+          if (!secondary) return;
+          await secondary.add(a);
+          setSecondaryHere((s) => new Set(s).add(a.id));
+        };
+        // The whole row adds to this list on click (a bigger target); the buttons stay for keyboard and screen
+        // readers. Clicks on the buttons are left to them, so one click adds once.
         return (
           <div
             key={a.id}
-            className={own ? "add-row" : "add-row clickable"}
-            onClick={own ? undefined : (e) => { if (!(e.target as Element).closest(".add-actions")) void add(); }}
+            className={open ? "add-row clickable" : "add-row"}
+            onClick={open ? (e) => { if (!(e.target as Element).closest(".add-actions")) void addPrimary(); } : undefined}
           >
             <div className="add-text">
               <span>{a.title}</span>
               <span className="muted">{[a.artist, a.year].filter(Boolean).join(" · ")}</span>
             </div>
-            {own && added.has(a.id) && onUndoAdd ? (
+            {inPrimary && primaryHere.has(a.id) && primary.undo ? (
               <span className="add-undo" role="status">
-                <span className="mono muted add-owned">On your shelf ✓</span>
-                <button type="button" className="link-btn" aria-label={`Undo adding ${a.title}`}
-                  onClick={() => void undo()}>
+                <span className="mono muted add-owned">{`${primary.done}${primary.done.endsWith("✓") ? "" : " ✓"}`}</span>
+                <button type="button" className="link-btn" aria-label={primary.undoName?.(a) ?? `Undo ${a.title}`} onClick={() => void undo()}>
                   Undo
                 </button>
               </span>
-            ) : own ? (
-              <span className="mono muted add-owned">On your shelf</span>
+            ) : inPrimary ? (
+              <span className="mono muted add-owned">{primary.done}</span>
+            ) : blocked ? (
+              <span className="mono muted add-owned">{secondary!.done}</span>
             ) : (
               <div className="add-actions">
-                {wish && (wish.has(a) || wishedHere.has(a.id) ? (
-                  <span className="mono muted add-owned">Wished ✓</span>
+                {secondary && (inSecondary ? (
+                  <span className="mono muted add-owned">{secondary.done}</span>
                 ) : (
-                  <button
-                    type="button"
-                    className="ghost wish-btn"
-                    aria-label={`Add ${a.title} by ${a.artist} to wishlist`}
-                    onClick={async () => { await wish.addAlbum(a); setWishedHere((s) => new Set(s).add(a.id)); }}
-                  >
-                    Add to wishlist
+                  <button type="button" className="ghost wish-btn" aria-label={secondary.name(a)} onClick={() => void addSecondary()}>
+                    {secondary.label}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  className="ghost"
-                  aria-label={`Add ${a.title} by ${a.artist} to shelf`}
-                  onClick={() => void add()}
-                >
-                  Add
+                <button type="button" className="ghost add-primary" aria-label={primary.name(a)} onClick={() => void addPrimary()}>
+                  {primary.label}
                 </button>
               </div>
             )}

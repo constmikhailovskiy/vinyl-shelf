@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Album, CoverInfo } from "../../shared/types";
 import { fillMeta } from "./meta";
-import { getCover, loadShelf, setCover } from "./store";
+import { getCover, loadShelf, onShelfChange, setCover } from "./store";
 import { findCoverWith } from "./useShelf";
 import { addWish, importWishes, loadWishlist, patchWish, removeWish, takeWish, type Wish } from "./wishlist";
 
@@ -22,7 +22,8 @@ export function useWishlist() {
     return list;
   }, []);
 
-  useEffect(() => { void reload(); }, [reload]);
+  // A save to the shelf can take records off the wishlist ("I own it", an import): show that straight away.
+  useEffect(() => { void reload(); return onShelfChange(() => { void reload(); }); }, [reload]);
 
   // Not cancelled on a re-run: each id is looked up once, and a lookup still running finishes its own record.
   useEffect(() => {

@@ -47,6 +47,12 @@ export async function saveShelf(albums: Album[]): Promise<void> {
   try { window.dispatchEvent(new Event(SHELF_CHANGED)); } catch { /* not in a browser */ }
 }
 
+/** One record onto the shelf (it leaves the wishlist if it was wished, as with any save). */
+export async function addToShelf(a: Album): Promise<void> {
+  const shelf = (await get<Album[]>(SHELF)) ?? [];
+  await saveShelf([...shelf.filter((x) => x.id !== a.id), a]);
+}
+
 export const SHELF_CHANGED = "vs:shelf-changed";
 
 /** Calls `fn` whenever the shelf is saved in this tab; returns the unsubscribe. */
