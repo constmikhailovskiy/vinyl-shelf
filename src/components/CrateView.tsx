@@ -7,6 +7,7 @@ import type { Group } from "../lib/group";
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 import { rememberScroll } from "./SpinesView";
 import { shownYear } from "../lib/meta";
+import { count } from "../lib/plural";
 
 /** sessionStorage key for your own shelf: the id of the record in front, so "← Crate" comes back to it. */
 export const CRATE_KEY = OWN_PATHS.crateKey;
@@ -110,7 +111,7 @@ export function CrateView({ groups, covers, paths = OWN_PATHS }: { groups: Group
           );
         })}
         <div className="crate-lip mono" aria-hidden="true">
-          <span>{front.group}</span><span>{`${groupSize} records`}</span>
+          <span>{front.group}</span><span>{count(groupSize, "record")}</span>
         </div>
       </div>
 

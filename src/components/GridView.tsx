@@ -5,6 +5,7 @@ import type { Group } from "../lib/group";
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 import { rememberScroll } from "./SpinesView";
 import { shownYear } from "../lib/meta";
+import { count } from "../lib/plural";
 
 export function GridView({ groups, covers, paths = OWN_PATHS }: { groups: Group[]; covers: Record<string, CoverInfo>; paths?: ShelfPaths }) {
   return (
@@ -13,7 +14,7 @@ export function GridView({ groups, covers, paths = OWN_PATHS }: { groups: Group[
         <section key={g.name}>
           <div className="group-head" data-testid="group-divider">
             <h2>{g.name}</h2>
-            <span className="mono muted">{g.items.length} records</span>
+            <span className="mono muted">{count(g.items.length, "record")}</span>
           </div>
           <div className="grid">
             {g.items.map((a) => {

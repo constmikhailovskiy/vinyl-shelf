@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { relativeDay } from "../lib/dates";
+import { count as plural } from "../lib/plural";
 
 interface Props {
   name: string;
@@ -21,7 +22,7 @@ export function SharedBar({ name, count, updatedAt, liked, gone, myShelfHref, on
     <div className="shared-bar" data-testid="shared-bar">
       <div className="shared-who">
         <span className="shared-name">{name}</span>
-        <span className="mono muted">{`${count} records · updated ${relativeDay(updatedAt)}`}</span>
+        <span className="mono muted">{`${plural(count, "record")} · updated ${relativeDay(updatedAt)}`}</span>
         {gone && <span className="shared-gone mono">no longer shared</span>}
       </div>
       {wishCount > 0 && onTab && (

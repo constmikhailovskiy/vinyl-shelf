@@ -11,6 +11,7 @@ import { AddSearch } from "./AddSearch";
 import { CsvImport } from "./CsvImport";
 import { Footer, Header } from "./Header";
 import { WishlistView } from "./WishlistView";
+import { count } from "../lib/plural";
 
 const NOT_WANTLIST = "This doesn't look like a Discogs wantlist export. On Discogs: Wantlist → Export → Download.";
 const COLLECTION = "This looks like your collection, not your wantlist. On Discogs: Wantlist → Export → Download.";
@@ -78,10 +79,7 @@ export function WishlistPage() {
         <div className="toolbar">
           <div className="toolbar-title">
             <h1>Wishlist</h1>
-            <span className="mono muted">{`${w.wishes.length} records`}</span>
-            {/* For people who keep a wantlist on Discogs; drop the CSV on the button or pick it. */}
-            <CsvImport id="wantlist-file" label="Import Discogs wantlist" name="Import your Discogs wantlist"
-              onFile={(f) => void importFile(f)} />
+            <span className="mono muted">{count(w.wishes.length, "record")}</span>
           </div>
           <div className="toolbar-controls">
             <div className="find-row">
@@ -93,6 +91,11 @@ export function WishlistPage() {
                   ref={searchBox} value={query} onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Escape") { setQuery(""); e.currentTarget.blur(); } }} />
               </label>
+              {/* Page action at the right edge, as on the Shelf: for people who keep a wantlist on Discogs. */}
+              <div className="page-actions">
+                <CsvImport id="wantlist-file" title="Import wantlist from Discogs" name="Import your Discogs wantlist"
+                  onFile={(f) => void importFile(f)} />
+              </div>
             </div>
           </div>
         </div>

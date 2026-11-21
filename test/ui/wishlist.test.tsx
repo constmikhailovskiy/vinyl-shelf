@@ -210,3 +210,31 @@ describe("importing a Discogs collection from the Shelf", () => {
     expect((await loadShelf()).map((a) => a.id)).toEqual(["discogs:1"]);
   });
 });
+
+describe("import placement (a page action: at the right edge, beside Share)", () => {
+  it("Shelf: an 'Import from Discogs' icon button sits right before Share", async () => {
+    await saveShelf([owned]);
+    open("/shelf");
+    const share = await screen.findByRole("button", { name: "Share your shelf" });
+    const importer = document.querySelector("label[for='collection-file']")!;
+    expect(importer).toHaveAttribute("title", "Import from Discogs");
+    expect(importer.closest(".page-actions")).toBe(share.closest(".page-actions"));
+    expect(importer.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByLabelText("Import your Discogs collection")).toBeInTheDocument();
+  });
+
+  it("Wishlist: the wantlist import sits at the right edge the same way", async () => {
+    await saveShelf([owned]);
+    open("/wishlist");
+    await screen.findByRole("heading", { level: 1, name: "Wishlist" });
+    const importer = document.querySelector("label[for='wantlist-file']")!;
+    expect(importer).toHaveAttribute("title", "Import wantlist from Discogs");
+    expect(importer.closest(".page-actions")).not.toBeNull();
+  });
+
+  it("an empty shelf's 'import your Discogs collection' opens the file picker", async () => {
+    open("/shelf");
+    const link = await screen.findByText("import your Discogs collection");
+    expect(link.closest("label")).toHaveAttribute("for", "collection-file");
+  });
+});

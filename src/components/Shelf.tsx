@@ -19,6 +19,7 @@ import { useIsPhone } from "../lib/useIsPhone";
 import { useWishActions } from "../lib/useWishActions";
 import { readPhoneView, readPref, readSavedPref, writePref } from "../lib/prefs";
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
+import { count } from "../lib/plural";
 
 export type View = "spines" | "grid" | "crate";
 type DeskView = Exclude<View, "crate">;
@@ -40,7 +41,7 @@ export interface ShelfViewProps {
   wish?: { has(a: { artist: string; title: string }): boolean; addAlbum(a: Album): Promise<unknown> };
   /** Extra controls next to the heading, such as the Share button on your own shelf. */
   actions?: ReactNode;
-  /** Your own shelf: "Import Discogs collection", and the line saying what an import did. */
+  /** Your own shelf: "Import from Discogs" (beside Share), and the line saying what an import did. */
   importer?: ReactNode;
   notice?: ReactNode;
 }
@@ -88,11 +89,10 @@ export function ShelfView({
       <div className="toolbar" data-searching={searching ? "true" : undefined}>
         <div className="toolbar-title">
           <h1>{title}</h1>
-          <span className="mono muted">{albums.length} records</span>
+          <span className="mono muted">{count(albums.length, "record")}</span>
           {resolved < albums.length && (
             <span className="mono muted">{`fetching covers ${resolved}/${albums.length}`}</span>
           )}
-          {importer}
         </div>
         <div className="toolbar-controls">
           <div className="segmented" role="group" aria-label="View">
@@ -120,7 +120,8 @@ export function ShelfView({
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            {actions}
+            {/* Page actions at the right edge: bring records in, send the shelf out. */}
+            {(importer || actions) && <div className="page-actions">{importer}{actions}</div>}
           </div>
         </div>
       </div>
@@ -148,7 +149,10 @@ export function ShelfView({
         />
       )}
       {albums.length === 0 ? (
-        <p className="empty">{readOnly ? "This shelf is empty." : "Your shelf is for the records you own. Search above to add them one by one, or import your Discogs collection."}</p>
+        <p className="empty">{readOnly ? "This shelf is empty." : importer ? (
+          <>Your shelf is for the records you own. Search above to add them one by one, or{" "}
+            <label htmlFor="collection-file" className="empty-action">import your Discogs collection</label>.</>
+        ) : "Your shelf is for the records you own. Search above to add them one by one."}</p>
       ) : shown.length === 0 ? (
         <p className="empty">{readOnly ? `No records on this shelf match “${query}”.` : `No records on your shelf match “${query}”.`}</p>
       ) : view === "crate" ? (
@@ -195,7 +199,7 @@ export function ShelfPage() {
             onUndoAdd={(a) => shelf.remove(a.id)}
             autoFocusSearch={adding}
             actions={<SharePanel albums={shelf.albums} />}
-            importer={<CsvImport id="collection-file" label="Import Discogs collection" name="Import your Discogs collection"
+            importer={<CsvImport id="collection-file" title="Import from Discogs" name="Import your Discogs collection"
               onFile={(f) => void importFile(f)} />}
             notice={note && (note.error
               ? <p className="row-error" role="alert">{note.text}</p>

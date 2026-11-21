@@ -5,6 +5,7 @@ import { loadShelf, mergeAlbums, saveShelf } from "../lib/store";
 import { FilmBackdrop } from "./FilmBackdrop";
 import { Header } from "./Header";
 import { Mark } from "./Mark";
+import { count as plural } from "../lib/plural";
 
 
 export function Landing() {
@@ -57,7 +58,7 @@ export function Landing() {
 
       {count > 0 && (
         <Link to="/shelf" className="row">
-          {`Open your shelf (${count} records)`}
+          {`Open your shelf (${plural(count, "record")})`}
         </Link>
       )}
       {/* Most people have no Discogs account: starting from scratch is the main way in. */}

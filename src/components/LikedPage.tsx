@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { relativeDay } from "../lib/dates";
 import { loadLiked, removeLiked, type LikedShelf } from "../lib/sharedStore";
 import { Footer, Header } from "./Header";
+import { count as plural } from "../lib/plural";
 
 /** /liked: shelves other people shared that this browser saved. Read-only; Remove only takes one off this list. */
 export function LikedPage() {
@@ -27,7 +28,7 @@ export function LikedPage() {
               <li key={l.id} className="liked-row">
                 <div className="liked-text">
                   <Link to={`/s/${l.id}`} className="liked-name">{l.name}</Link>
-                  <span className="mono muted">{`${l.count} records · updated ${relativeDay(l.updatedAt)}`}</span>
+                  <span className="mono muted">{`${plural(l.count, "record")} · updated ${relativeDay(l.updatedAt)}`}</span>
                   {l.gone && <span className="shared-gone mono">no longer shared</span>}
                 </div>
                 <button type="button" className="ghost" aria-label={`Remove ${l.name}`} onClick={() => void remove(l.id)}>Remove</button>

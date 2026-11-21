@@ -45,3 +45,11 @@ describe("finding a record on the shelf", () => {
     expect(screen.getByText(/No records on (your|this) shelf match/)).toBeInTheDocument();
   });
 });
+
+describe("counts", () => {
+  it("says 1 record, not 1 records", () => {
+    show(1);
+    expect(screen.getAllByText("1 record").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\b1 records\b/)).toBeNull();
+  });
+});

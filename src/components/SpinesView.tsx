@@ -5,6 +5,7 @@ import type { Album, CoverInfo } from "../../shared/types";
 import type { Group, SortKey } from "../lib/group";
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 import { useIsPhone } from "../lib/useIsPhone";
+import { count } from "../lib/plural";
 
 // Remember where the visitor was, so "Back to shelf" returns to the same spot.
 export const rememberScroll = (key = "vs:scroll") => {
@@ -78,7 +79,7 @@ export function SpinesView({ groups, sort, covers, paths = OWN_PATHS }: { groups
           <section key={g.name} className="spine-row" data-testid="spine-row">
             <div className="spine-row-head">
               <h2>{g.name}</h2>
-              <span className="mono muted">{`${g.items.length} records · swipe →`}</span>
+              <span className="mono muted">{`${count(g.items.length, "record")} · swipe →`}</span>
             </div>
             <div className="spine-row-track">
               {g.items.map((a) => (

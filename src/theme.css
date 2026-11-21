@@ -425,7 +425,9 @@ button.row.secondary { color: var(--muted); }
 .toolbar[data-searching] .find input { width: 100%; font-size: 20px; }
 @media (max-width: 640px) {
   .find-row { width: 100%; }
-  .find { flex: 1; }
+  /* min-width: 0 lets the search shrink, so the search and both icons fit inside the 16px side margins. */
+  .find { flex: 1; min-width: 0; }
+  .find input { width: 100%; min-width: 0; }
   .toolbar[data-searching] .find { min-height: 48px; }
   .toolbar[data-searching] .find input { font-size: 18px; }
 }
@@ -491,3 +493,8 @@ button.row.secondary { color: var(--muted); }
 .step-action:hover, .step-action.dragging { background: var(--card); }
 .step-action:hover > :nth-child(2) { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
 .step-action:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+/* Page actions (Import, Share): a pair of round icons at the toolbar's right edge. */
+.page-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.csv-import { cursor: pointer; }
+.csv-import.dragging { color: var(--fg); border-color: var(--accent); background: var(--card); }
+label.empty-action { cursor: pointer; }
