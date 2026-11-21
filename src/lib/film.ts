@@ -3,8 +3,8 @@ export interface Loop {
   id: string;
   /** Shown on the page; CC BY loops name the author and licence, as the licence requires. */
   credit: string;
-  /** Source page, where the licence is stated. */
-  href: string;
+  /** Source page, where the licence is stated; none for the site author's own photographs. */
+  href?: string;
 }
 
 export const LOOPS: Loop[] = [
@@ -34,6 +34,7 @@ export const LOOPS: Loop[] = [
     href: "https://commons.wikimedia.org/wiki/File:Moths_drawn_to_park_lights.webm" },
   { id: "frost-wood", credit: "Wila in freezing fog · Extemporalist · public domain (CC0) · altered",
     href: "https://commons.wikimedia.org/wiki/File:Okanagan_Wila_wafting_on_branches_in_freezing_fog.webm" },
+  { id: "swan", credit: "Swan on the lake · photograph by the site's author · altered" },
 ];
 
 export function pickLoop(random: () => number = Math.random): Loop {

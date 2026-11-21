@@ -30,6 +30,12 @@ about 0.3–0.6 and lift the blacks a little. *Ghost*: each frame laid over the 
 | moths | [Moths drawn to park lights.webm](https://commons.wikimedia.org/wiki/File:Moths_drawn_to_park_lights.webm) | IP49XX | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 0:02, 6 s, top of the portrait frame (the lamp) | 55%, sodium, trail |
 | frost-wood | [Okanagan Wila wafting on branches in freezing fog.webm](https://commons.wikimedia.org/wiki/File:Okanagan_Wila_wafting_on_branches_in_freezing_fog.webm) | Extemporalist | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 0:04, 6 s, mirrored | 50%, sickly, ghost, stutter |
 
+### From the site author's own photographs
+
+| Loop | Source | Author | Segment | Treatment |
+| --- | --- | --- | --- | --- |
+| swan | A swan on the lake below a forest wall (portrait photo) | the site's author | 16:9 band through the shore and the swan | still made into 8 s: ~13% push-in towards the swan, drifting grain, faint breathing light, *frost* grade (cold grey, whites at ~0.5) |
+
 The CC BY loops are shared under the same licences as their sources' terms allow; the on-page credit links to
 each source page, where the licence is stated.
 

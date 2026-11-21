@@ -43,10 +43,19 @@ describe("FilmBackdrop", () => {
 });
 
 describe("film credits", () => {
-  it("names author and licence for every CC BY loop and links each source", () => {
+  it("names author and licence for every CC BY loop and links each source (all but the site author's own)", () => {
     for (const l of LOOPS) {
-      expect(l.href).toMatch(/^https:\/\//);
+      if (!l.credit.includes("the site's author")) expect(l.href).toMatch(/^https:\/\//);
       if (/CC BY/.test(l.credit)) expect(l.credit.split(" · ").length).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("includes the swan, from the site author's own photograph, credited without a link", () => {
+    reducedMotion(false);
+    const i = LOOPS.findIndex((l) => l.id === "swan");
+    expect(i).toBeGreaterThanOrEqual(0);
+    const { getByText } = render(<FilmBackdrop random={() => (i + 0.5) / LOOPS.length} />);
+    const credit = getByText(/Swan on the lake/);
+    expect(credit.closest("a")).toBeNull();
   });
 });

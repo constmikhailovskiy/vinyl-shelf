@@ -42,7 +42,9 @@ export function FilmBackdrop({ random = Math.random }: { random?: () => number }
         <div className="film-vignette" />
         <div className="film-veil" />
       </div>
-      <a className="film-credit" href={loop.href} target="_blank" rel="noreferrer">{loop.credit}</a>
+      {loop.href
+        ? <a className="film-credit" href={loop.href} target="_blank" rel="noreferrer">{loop.credit}</a>
+        : <span className="film-credit">{loop.credit}</span>}
     </>
   );
 }

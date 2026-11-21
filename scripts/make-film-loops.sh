@@ -53,6 +53,26 @@ make() {
   echo "$name: $(du -h "$OUT/$name.webm" | cut -f1) webm, $(du -h "$OUT/$name.mp4" | cut -f1) mp4"
 }
 
+# Frost: cold grey, whites held at about 0.5 so a white lake stays dim under the text.
+FROST="curves=r='0/0.04 0.5/0.22 1/0.46':g='0/0.05 0.5/0.24 1/0.49':b='0/0.07 0.5/0.28 1/0.56',eq=saturation=0.55,gblur=sigma=0.8"
+
+# A still photograph made into a loop: a 16:9 band cut from it, a slow push-in towards a point (fx, fy in the
+# 1708x960 working frame), drifting grain and a faint breathing of the light, then forward + reversed like the rest.
+make_still() {
+  if [ -n "${ONLY:-}" ] && [ "$1" != "$ONLY" ]; then return; fi
+  local name="$1" file="$2" crop="$3" fx="$4" fy="$5" dur="$6" grade="$7"
+  local chain="${crop},scale=1708:960,setsar=1"
+  chain="${chain},zoompan=z='min(1+0.0007*on,1.15)':x='${fx}-iw/zoom/2':y='${fy}-ih/zoom/2':d=1:s=854x480:fps=24"
+  chain="${chain},noise=alls=14:allf=t+u,eq=eval=frame:brightness='0.025*sin(2*PI*t/3.5)'"
+  local graph="[0:v]${chain},${grade},split[f][b];[b]reverse[rv];[f][rv]concat=n=2:v=1:a=0,format=yuv420p[v]"
+  ffmpeg -v error -y -loop 1 -framerate 24 -t "$dur" -i "$SRC/$file" -filter_complex "$graph" -map "[v]" -an \
+    -c:v libvpx-vp9 -b:v 0 -crf 42 -row-mt 1 -deadline good -cpu-used 2 "$OUT/$name.webm"
+  ffmpeg -v error -y -loop 1 -framerate 24 -t "$dur" -i "$SRC/$file" -filter_complex "$graph" -map "[v]" -an \
+    -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p -movflags +faststart "$OUT/$name.mp4"
+  ffmpeg -v error -y -i "$OUT/$name.mp4" -frames:v 1 -q:v 4 "$OUT/$name.jpg"
+  echo "$name: $(du -h "$OUT/$name.webm" | cut -f1) webm, $(du -h "$OUT/$name.mp4" | cut -f1) mp4"
+}
+
 # name            file                     start dur  pre-filter   mirror
 make murmuration   rotterdam.webm           0     8    "crop=960:540:160:40" yes
 make shorebirds    flockswarming.mp4        46    9    ""           no
@@ -70,3 +90,7 @@ make candle     candle.webm             10    5    ""                           
 make fog-lake   fog.webm                1     6    ""                             no     0.5  "$SICKLY"  "$GHOST,$PUSH"
 make moths      moths.webm              2     6    "crop=1080:608:0:0"            no     0.55 "$SODIUM"  "$TRAIL"
 make frost-wood conifer.webm            4     6    ""                             yes    0.5  "$SICKLY"  "$GHOST,$STUTTER"
+
+# From a still photograph (the site author's own).
+# name   file       crop (16:9 band)        push towards  dur  grade
+make_still swan  swan.jpg   "crop=1500:844:0:1150"  810 590       8    "$FROST"
