@@ -50,9 +50,9 @@ export function PrivacyPage() {
             your IP address only to limit how many requests one visitor can make per minute. We don't store it.</li>
           <li><strong>Deezer and Apple</strong>: your browser loads album covers straight from their servers, so they see
             your IP address. Our server asks them for covers and links by artist and title only.</li>
-          <li><strong>Cover Art Archive</strong> (MusicBrainz and the Internet Archive): when Deezer and Apple have no
-            cover, our server asks MusicBrainz by artist and title, and your browser loads the cover from the Internet
-            Archive, which sees your IP address.</li>
+          <li><strong>MusicBrainz and the Cover Art Archive</strong>: our server asks MusicBrainz, by artist and title
+            only, for each record's original release year and a missing label, and for a cover when Deezer and Apple
+            have none. Your browser loads such covers from the Internet Archive, which sees your IP address.</li>
           <li><strong>Fonts</strong>: the fonts are served by this site itself, so no font service sees your visit.</li>
           <li><strong>Discogs and Wikipedia</strong>: our server asks them about albums (release details, the album's
             article). Nothing about you is sent.</li>
