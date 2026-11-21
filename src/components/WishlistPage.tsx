@@ -36,10 +36,14 @@ export function WishlistPage() {
   // The wishlist's own search: you add from the list you're on, and stay on it.
   const location = useLocation();
   const adding = location.search.includes("add=1");
-  const searchBox = useRef<HTMLInputElement>(null);
-  // autoFocus only works on a fresh page; "Add a record" clicked while already here must focus too.
-  useEffect(() => { if (adding) searchBox.current?.focus(); }, [adding, location.key]);
+  // As on the Shelf: the search opens across the toolbar while it has focus or holds a query.
+  const [searchFocused, setSearchFocused] = useState(false);
   const [query, setQuery] = useState("");
+  const searching = searchFocused || query !== "";
+  const searchBox = useRef<HTMLInputElement>(null);
+  // autoFocus only works on a fresh page; "Add a record" clicked while already here must focus too. Opened for adding,
+  // it is expanded at once, as the Shelf does (not waiting for a focus event a background tab never gets).
+  useEffect(() => { if (adding) { setSearchFocused(true); searchBox.current?.focus(); } }, [adding, location.key]);
   const [shelf, setShelf] = useState<Album[]>([]);
   useEffect(() => {
     const load = () => { loadShelf().then(setShelf).catch(() => {}); };
@@ -76,7 +80,7 @@ export function WishlistPage() {
     <div className="page">
       <Header />
       <main>
-        <div className="toolbar">
+        <div className="toolbar" data-searching={searching ? "true" : undefined}>
           <div className="toolbar-title">
             <h1>Wishlist</h1>
             <span className="mono muted">{count(w.wishes.length, "record")}</span>
@@ -88,7 +92,7 @@ export function WishlistPage() {
                   <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
                 </svg>
                 <input type="search" aria-label="Find a record to wish for" placeholder="Find a record to wish for"
-                  ref={searchBox} value={query} onChange={(e) => setQuery(e.target.value)}
+                  ref={searchBox} value={query} onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)} onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Escape") { setQuery(""); e.currentTarget.blur(); } }} />
               </label>
               {/* Page action at the right edge, as on the Shelf: for people who keep a wantlist on Discogs. */}

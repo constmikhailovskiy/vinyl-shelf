@@ -153,6 +153,19 @@ describe("adding from the Wishlist (you stay on the list you're on)", () => {
     await waitFor(() => expect(screen.getByRole("searchbox", { name: "Find or add a record" })).toHaveFocus());
   });
 
+  it("the empty state's link opens the search expanded, as on the Shelf; it folds back when emptied and left", async () => {
+    await saveShelf([owned]);
+    open("/wishlist");
+    const toolbar = (await screen.findByRole("heading", { level: 1, name: "Wishlist" })).closest(".toolbar")!;
+    expect(toolbar).not.toHaveAttribute("data-searching");
+    await userEvent.click(await screen.findByRole("link", { name: "Search for a record to wish for →" }));
+    const box = await screen.findByRole("searchbox", { name: "Find a record to wish for" });
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(toolbar).toHaveAttribute("data-searching", "true");
+    box.blur();
+    await waitFor(() => expect(toolbar).not.toHaveAttribute("data-searching"));
+  });
+
   it("wishes from search with the row or Wish, offers Undo, and keeps you on the Wishlist", async () => {
     await saveShelf([owned]);
     results.albums = [dz(2, "Lush", "Spooky"), dz(3, "Slowdive", "Souvlaki")];
