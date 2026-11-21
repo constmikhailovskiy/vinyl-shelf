@@ -54,4 +54,14 @@ describe("parseDiscogsCsv", () => {
   it("rejects a CSV without the Discogs columns", () => {
     expect(parseDiscogsCsv("a,b\n1,2")).toEqual({ error: "not_discogs" });
   });
+
+  it("tells a collection export from a wantlist export by the collection columns", () => {
+    expect(parseDiscogsCsv(text)).toMatchObject({ kind: "collection" });
+    const want = "Catalog#,Artist,Title,Label,Format,Rating,Released,release_id,Notes\n" +
+      "4AD CAD 0012,Lush,Spooky,4AD,\"LP, Album\",,1992,123456,\n";
+    const r = parseDiscogsCsv(want);
+    expect(r).toMatchObject({ kind: "wantlist" });
+    if (!("albums" in r)) throw new Error("parse failed");
+    expect(r.albums[0]).toMatchObject({ id: "discogs:123456", artist: "Lush", title: "Spooky", year: 1992, dateAdded: null });
+  });
 });

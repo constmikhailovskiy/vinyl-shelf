@@ -15,8 +15,13 @@ function discs(format: string): number {
   return m ? Number(m[1]) : 1;
 }
 
-/** Parse a Discogs "Collection → Export" CSV into albums. */
-export function parseDiscogsCsv(text: string): { albums: Album[] } | { error: "not_discogs" | "empty" } {
+export type DiscogsExport = "collection" | "wantlist";
+
+/**
+ * Parse a Discogs CSV export into albums. Collection and wantlist exports share the record columns; only the
+ * collection one has CollectionFolder, which is how `kind` tells them apart.
+ */
+export function parseDiscogsCsv(text: string): { albums: Album[]; kind: DiscogsExport } | { error: "not_discogs" | "empty" } {
   if (!text.trim()) return { error: "empty" };
   const parsed = Papa.parse<Row>(text, { header: true, skipEmptyLines: true });
   const fields = parsed.meta.fields ?? [];
@@ -43,5 +48,5 @@ export function parseDiscogsCsv(text: string): { albums: Album[] } | { error: "n
     });
   }
   if (albums.length === 0) return { error: "empty" };
-  return { albums };
+  return { albums, kind: fields.includes("CollectionFolder") ? "collection" : "wantlist" };
 }

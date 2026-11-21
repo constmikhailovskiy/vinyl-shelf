@@ -52,14 +52,35 @@ describe("Wishlist page", () => {
     await addWish(dz(2, "Lush", "Spooky"));
     open("/wishlist");
     await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
-    expect(await screen.findByText("Nothing on your wishlist yet. Add records from search or from a record's suggestions.")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing on your wishlist yet. Add records from search or from a record's suggestions, or import your Discogs wantlist.")).toBeInTheDocument();
     expect((await loadShelf()).map((a) => a.title)).toEqual(["Heaven Or Las Vegas"]);
   });
 
   it("shows the empty-state copy", async () => {
     await saveShelf([owned]);
     open("/wishlist");
-    expect(await screen.findByText("Nothing on your wishlist yet. Add records from search or from a record's suggestions.")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing on your wishlist yet. Add records from search or from a record's suggestions, or import your Discogs wantlist.")).toBeInTheDocument();
+  });
+
+  it("imports a Discogs wantlist CSV and says what it added", async () => {
+    await saveShelf([owned]);
+    open("/wishlist");
+    const csv = "Catalog#,Artist,Title,Label,Format,Rating,Released,release_id,Notes\n" +
+      "x,Lush,Spooky,4AD,LP,,1992,123456,\nx,Cocteau Twins,Heaven Or Las Vegas,4AD,LP,,1990,138667,\n";
+    await userEvent.upload(await screen.findByLabelText("Import your Discogs wantlist"), new File([csv], "wantlist.csv", { type: "text/csv" }));
+    expect(await screen.findByText("Added 1 · 1 already on your shelf")).toBeInTheDocument();
+    expect((await screen.findAllByText("Spooky")).length).toBeGreaterThan(0);
+    expect((await loadWishlist()).map((w) => w.id)).toEqual(["discogs:123456"]);
+  });
+
+  it("refuses a collection export, so owned records don't land on the wishlist", async () => {
+    await saveShelf([owned]);
+    open("/wishlist");
+    const csv = "Catalog#,Artist,Title,Label,Format,Rating,Released,release_id,CollectionFolder,Date Added\n" +
+      "x,Lush,Spooky,4AD,LP,,1992,123456,Uncategorized,2024-01-01 10:00:00\n";
+    await userEvent.upload(await screen.findByLabelText("Import your Discogs wantlist"), new File([csv], "collection.csv", { type: "text/csv" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("This looks like your collection, not your wantlist.");
+    expect(await loadWishlist()).toEqual([]);
   });
 
   it("never fetches claims on the owner's page", async () => {

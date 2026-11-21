@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { clear } from "idb-keyval";
 import { beforeEach, describe, expect, it } from "vitest";
-import { addWish, isWished, loadWishlist, removeWish, takeWish } from "../../src/lib/wishlist";
+import { addWish, importWishes, isWished, loadWishlist, removeWish, takeWish } from "../../src/lib/wishlist";
 import { loadShelf, mergeAlbums, saveShelf } from "../../src/lib/store";
 import type { Album } from "../../shared/types";
 
@@ -56,5 +56,40 @@ describe("wishlist", () => {
     await addWish(dz(2, "Cocteau Twins", "Heaven Or Las Vegas"));
     await saveShelf(mergeAlbums(await loadShelf(), [owned]));
     expect(await loadWishlist()).toEqual([]);
+  });
+
+  describe("importWishes (a Discogs wantlist)", () => {
+    const dg = (n: number, artist: string, title: string, dateAdded: string | null = null): Album =>
+      ({ ...dz(n, artist, title), id: `discogs:${n}`, deezerAlbumId: undefined, discogsReleaseId: n, dateAdded } as Album);
+
+    it("adds new records, skips owned and already wished ones, and says how many of each", async () => {
+      await saveShelf([owned]);
+      await addWish(dz(2, "Lush", "Spooky"));
+      const r = await importWishes([
+        dg(10, "Slowdive", "Souvlaki"),
+        dg(11, "Cocteau Twins", "heaven or las vegas"),
+        dg(12, "LUSH", "Spooky"),
+        dg(13, "Slowdive", "Souvlaki"), // the same record twice in the file
+      ]);
+      expect(r).toEqual({ added: 1, owned: 1, wished: 2, full: 0 });
+      expect((await loadWishlist()).map((w) => w.title).sort()).toEqual(["Souvlaki", "Spooky"]);
+    });
+
+    it("keeps the Discogs id, dates the wish from the file when it has a date, and keeps it off the shelf", async () => {
+      await saveShelf([owned]);
+      await importWishes([dg(10, "Slowdive", "Souvlaki", "2024-03-01T10:00:00"), dg(11, "Pale Saints", "In Ribbons")]);
+      const list = await loadWishlist();
+      const souvlaki = list.find((w) => w.title === "Souvlaki")!;
+      expect(souvlaki).toMatchObject({ id: "discogs:10", discogsReleaseId: 10, wishedAt: "2024-03-01T10:00:00", dateAdded: null });
+      expect(Date.parse(list.find((w) => w.title === "In Ribbons")!.wishedAt)).toBeGreaterThan(Date.now() - 60_000);
+      expect((await loadShelf()).map((a) => a.title)).toEqual(["Heaven Or Las Vegas"]);
+    });
+
+    it("stops at 500 and counts the rest as not added", async () => {
+      await saveShelf([owned]);
+      const many = Array.from({ length: 503 }, (_, i) => dg(100 + i, "A", `T${i}`));
+      expect(await importWishes(many)).toEqual({ added: 500, owned: 0, wished: 0, full: 3 });
+      expect(await loadWishlist()).toHaveLength(500);
+    });
   });
 });

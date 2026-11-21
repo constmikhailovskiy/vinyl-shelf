@@ -27,6 +27,35 @@ export async function addWish(a: Album): Promise<"added" | "owned" | "wished" | 
   return "added";
 }
 
+export interface WishImport { added: number; owned: number; wished: number; full: number }
+
+/**
+ * A Discogs wantlist, merged in one write: records already on the shelf or already wished (also twice in the file)
+ * are skipped, the rest go on up to the 500 limit. A wish is dated from the file when it has a date, otherwise now.
+ */
+export async function importWishes(albums: Album[]): Promise<WishImport> {
+  const shelf = new Set((await loadShelf()).map(key));
+  const list = (await get<Wish[]>(WISHLIST)) ?? [];
+  const seen = new Set(list.map(key));
+  const now = new Date().toISOString();
+  const r: WishImport = { added: 0, owned: 0, wished: 0, full: 0 };
+  const added: Wish[] = [];
+  for (const a of albums) {
+    const k = key(a);
+    if (shelf.has(k)) r.owned++;
+    else if (seen.has(k)) r.wished++;
+    else if (list.length + added.length >= MAX) r.full++;
+    else {
+      seen.add(k);
+      // dateAdded means "on the shelf since"; a wish isn't on the shelf, so the file's date goes to wishedAt.
+      added.push({ ...a, dateAdded: null, wishedAt: a.dateAdded ?? now });
+      r.added++;
+    }
+  }
+  if (added.length) await set(WISHLIST, [...list, ...added]);
+  return r;
+}
+
 export async function removeWish(id: string): Promise<void> {
   await set(WISHLIST, ((await get<Wish[]>(WISHLIST)) ?? []).filter((w) => w.id !== id));
 }

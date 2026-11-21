@@ -454,3 +454,8 @@ button.row.secondary { color: var(--muted); }
 .claim-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--accent); }
 .claim-taken, .claim-note { font-size: 12px; }
 .claim-note { color: var(--accent); }
+
+/* Wishlist: import a Discogs wantlist. A label styled as the ghost button, also a drop target. */
+.wish-import { display: inline-flex; align-items: center; font-size: 14px; }
+.wish-import.dragging { color: var(--fg); border-color: var(--accent); background: var(--card); }
+.wish-import-note { margin: 0; padding: 12px var(--gutter); border-bottom: 1px solid var(--rule); font-size: 13px; }
