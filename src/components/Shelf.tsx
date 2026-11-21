@@ -67,8 +67,10 @@ export function ShelfView({
   const view: View = isPhone ? phoneView : deskView;
   const [sort, setSort] = useState<SortKey>(() => readPref("vs:sort", ["label", "artist", "year", "added"] as const, "label"));
   const shown = useMemo(() => {
-    const q = folded(query);
-    return q ? albums.filter((a) => albumKey(a.artist, a.title).includes(q)) : albums;
+    // Every typed word, anywhere in "artist title": "Vanishing Twin Archive" finds Archives by Vanishing Twin.
+    const words = folded(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return albums;
+    return albums.filter((a) => { const hay = albumKey(a.artist, a.title).replace("|", " "); return words.every((w) => hay.includes(w)); });
   }, [albums, query]);
   const groups = useMemo(() => groupAlbums(shown, sort), [shown, sort]);
   const ownedKeys = useMemo(() => new Set(albums.map((a) => albumKey(a.artist, a.title))), [albums]);

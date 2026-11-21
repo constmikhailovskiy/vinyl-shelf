@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ShelfView } from "../../src/components/Shelf";
@@ -27,5 +27,21 @@ describe("desktop view default", () => {
     localStorage.setItem("vs:view", "spines");
     show(3);
     expect(screen.getByRole("button", { name: "Spines" })).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("finding a record on the shelf", () => {
+  it("matches artist and title typed together, words in any order, partial last word", async () => {
+    const twin: Album = { id: "deezer:9", artist: "Vanishing Twin", title: "Archives", year: 2023, labels: [], catalogNos: [],
+      format: "Album", discs: 1, dateAdded: null };
+    render(<MemoryRouter><ShelfView albums={[...shelf(3), twin]} covers={{}} resolved={4} /></MemoryRouter>);
+    const box = screen.getByRole("searchbox");
+    for (const q of ["Vanishing Twin Archive", "archives vanishing", "twin arch"]) {
+      fireEvent.change(box, { target: { value: q } });
+      expect(screen.queryByText(/No records on (your|this) shelf match/)).toBeNull();
+      expect(screen.getAllByText("Archives").length).toBeGreaterThan(0);
+    }
+    fireEvent.change(box, { target: { value: "Vanishing Twin Pyramid" } });
+    expect(screen.getByText(/No records on (your|this) shelf match/)).toBeInTheDocument();
   });
 });
