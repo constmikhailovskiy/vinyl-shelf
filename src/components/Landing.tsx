@@ -53,7 +53,7 @@ export function Landing() {
           Your records
           <Mark size="0.78em" fine />
         </h1>
-        <p>Import your Discogs collection. Every record gets its real cover, a few facts, and albums you don't own yet.</p>
+        <p>Build your shelf record by record, or bring it over from Discogs. Every record gets its real cover, a few facts, and albums you don't own yet.</p>
       </section>
 
       {count > 0 && (
@@ -61,34 +61,16 @@ export function Landing() {
           {`Open your shelf (${count} records)`}
         </Link>
       )}
-      <label
-        htmlFor="csv-file"
-        className={`row${dragging ? " dragging" : ""}`}
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-      >
-        <span>Import from Discogs</span>
-        <span className="row-arrow" aria-hidden="true">→</span>
-      </label>
-      <input
-        id="csv-file"
-        className="visually-hidden"
-        type="file"
-        accept=".csv,text/csv"
-        aria-label="Import from Discogs"
-        onChange={(e) => void importFile(e.target.files?.[0])}
-      />
-      {error && <p className="row-error" role="alert">{error}</p>}
+      {/* Most people have no Discogs account: starting from scratch is the main way in. */}
       {count === 0 ? (
-        <Link to="/shelf?add=1" className="row secondary">
+        <Link to="/shelf?add=1" className="row">
           <span>Start from scratch</span>
-          <span className="row-tag">Search</span>
+          <span className="row-arrow" aria-hidden="true">→</span>
         </Link>
       ) : (
-        <button type="button" className="row secondary" aria-expanded={confirmFresh} onClick={() => setConfirmFresh((v) => !v)}>
+        <button type="button" className="row" aria-expanded={confirmFresh} onClick={() => setConfirmFresh((v) => !v)}>
           <span>Start from scratch</span>
-          <span className="row-tag">Search</span>
+          <span className="row-arrow" aria-hidden="true">→</span>
         </button>
       )}
       {confirmFresh && count > 0 && (
@@ -101,9 +83,29 @@ export function Landing() {
         </div>
       )}
 
+      <label
+        htmlFor="csv-file"
+        className={`row secondary${dragging ? " dragging" : ""}`}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+      >
+        <span>Import from Discogs</span>
+        <span className="row-tag">CSV</span>
+      </label>
+      <input
+        id="csv-file"
+        className="visually-hidden"
+        type="file"
+        accept=".csv,text/csv"
+        aria-label="Import from Discogs"
+        onChange={(e) => void importFile(e.target.files?.[0])}
+      />
+      {error && <p className="row-error" role="alert">{error}</p>}
+
       <div className="steps">
-        <div><span className="mono muted">01</span><span>Export from Discogs</span><span className="muted">Collection → Export → Download.</span></div>
-        <div><span className="mono muted">02</span><span>Drop the file here</span><span className="muted">It stays in your browser.</span></div>
+        <div><span className="mono muted">01</span><span>Search and add</span><span className="muted">One record at a time, from the ones you own.</span></div>
+        <div><span className="mono muted">02</span><span>Or import from Discogs</span><span className="muted">Collection → Export, then drop the CSV here.</span></div>
         <div><span className="mono muted">03</span><span>Pull a record</span><span className="muted">Fun facts and what to hear next.</span></div>
       </div>
     </div>

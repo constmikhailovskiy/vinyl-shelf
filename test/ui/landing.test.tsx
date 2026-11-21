@@ -74,6 +74,17 @@ describe("Landing", () => {
     expect(screen.getByRole("link", { name: "Open your shelf (2 records)" })).toBeInTheDocument();
   });
 
+  it("puts Start from scratch first, as the primary way in, and Import from Discogs second", () => {
+    renderLanding();
+    const scratch = screen.getByRole("link", { name: /Start from scratch/ });
+    const importRow = screen.getByText("Import from Discogs").closest(".row")!;
+    expect(scratch.compareDocumentPosition(importRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(scratch).not.toHaveClass("secondary");
+    expect(scratch.querySelector(".row-arrow")).not.toBeNull();
+    expect(importRow).toHaveClass("secondary");
+    expect(importRow.querySelector(".row-arrow")).toBeNull();
+  });
+
   it("shows the headline and both ways in", () => {
     renderLanding();
     expect(screen.getByRole("heading", { name: "Your records" })).toBeInTheDocument();
