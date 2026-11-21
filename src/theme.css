@@ -533,3 +533,19 @@ label.empty-action { cursor: pointer; }
 .platter-shadow { position: absolute; left: 6%; right: 6%; bottom: -14%; height: 22%; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); filter: blur(1.5px);
   opacity: var(--lift, 0); transform: scaleX(calc(.85 + var(--lift, 0) * .15)); }
+
+/* Devices: link this device to another with a code or a QR. */
+.devices-body { display: flex; flex-direction: column; gap: 20px; max-width: 680px; padding: 24px var(--gutter) 48px; }
+.devices-body section { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.devices-state { margin: 0; font-size: 18px; }
+.devices-offer { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.devices-offer p { margin: 0 0 6px; }
+.qr { width: 168px; height: 168px; flex: none; background: #f4f3ef; border-radius: 8px; padding: 6px; }
+.qr svg { display: block; width: 100%; height: 100%; }
+.devices-code-big { font-size: 32px; letter-spacing: .12em; color: var(--fg); }
+.devices-code { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.devices-code-row { display: flex; gap: 8px; }
+.devices-code input { flex: 1; min-width: 0; max-width: 220px; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 999px;
+  background: transparent; color: var(--fg); font-family: var(--mono); font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
+.devices-leave { align-items: center; }
+.devices-ask p { margin: 0; font-size: 18px; line-height: 1.45; }

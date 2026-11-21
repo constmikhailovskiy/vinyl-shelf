@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { albumKey } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
 import { groupAlbums, type SortKey } from "../lib/group";
@@ -152,7 +152,8 @@ export function ShelfView({
       {albums.length === 0 ? (
         <p className="empty">{readOnly ? "This shelf is empty." : importer ? (
           <>Your shelf is for the records you own. Search above to add them one by one, or{" "}
-            <label htmlFor="collection-file" className="empty-action">import your Discogs collection</label>.</>
+            <label htmlFor="collection-file" className="empty-action">import your Discogs collection</label>.{" "}
+            Have a shelf on another device? <Link to="/devices" className="empty-action">Link it.</Link></>
         ) : "Your shelf is for the records you own. Search above to add them one by one."}</p>
       ) : shown.length === 0 ? (
         <p className="empty">{readOnly ? `No records on this shelf match “${query}”.` : `No records on your shelf match “${query}”.`}</p>

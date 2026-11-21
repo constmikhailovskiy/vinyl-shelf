@@ -7,6 +7,7 @@ import { SharedShelfPage } from "./components/SharedShelfPage";
 import { LikedPage } from "./components/LikedPage";
 import { PrivacyPage } from "./components/PrivacyPage";
 import { WishlistPage } from "./components/WishlistPage";
+import { DevicesPage } from "./components/DevicesPage";
 import { SyncProvider } from "./lib/sync/useSync";
 import "./theme.css";
 
@@ -20,6 +21,8 @@ export function AppRoutes() {
       <Route path="/wishlist" element={<WishlistPage />} />
       <Route path="/liked" element={<LikedPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/devices" element={<DevicesPage />} />
+      <Route path="/link" element={<DevicesPage />} />
       <Route path="/s/:id" element={<SharedShelfPage />} />
       <Route path="/s/:id/r/:recordId" element={<SharedRecordPage />} />
       <Route path="*" element={<Landing />} />
