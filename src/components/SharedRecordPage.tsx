@@ -18,9 +18,10 @@ export function SharedRecordPage() {
   const wish = useWishActions();
   const album = shelf?.albums.find((a) => a.id === recordIdFromPath(recordId));
   const covers = useSharedCovers(album ? [album] : []);
-  // The viewer's own shelf, read once and never written: only for "Not on your shelf yet".
-  const [mine, setMine] = useState<Album[]>([]);
-  useEffect(() => { loadShelf().then(setMine).catch(() => {}); }, []);
+  // The viewer's own shelf, read once and never written: only for "Not on your shelf yet". null until read: the record
+  // waits for it (a few ms), or suggestions arriving first would briefly show records the viewer already owns.
+  const [mine, setMine] = useState<Album[] | null>(null);
+  useEffect(() => { loadShelf().then(setMine).catch(() => setMine([])); }, []);
   const back = `/s/${id}`;
 
   return (
@@ -29,7 +30,7 @@ export function SharedRecordPage() {
       {status === "loading" && <div className="loading"><Spinner label="Opening the shelf…" /></div>}
       {status === "missing" && <p className="empty">This shelf isn't shared any more.</p>}
       {status === "offline" && !shelf && <p className="empty">Couldn't load this shelf right now.</p>}
-      {shelf && (album ? (
+      {shelf && mine && (album ? (
         <RecordView album={album} cover={covers[album.id]} shelf={mine} backTo={back} backLabel={`← ${shelf.name}`} wish={wish} />
       ) : (
         <div className="empty">
