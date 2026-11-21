@@ -7,7 +7,7 @@ grade; the later six (from `gramophone` on) get a slower, darker treatment, list
 
 | Loop | Source | Author | Licence | Segment |
 | --- | --- | --- | --- | --- |
-| murmuration | [Flock of birds at Rome.ogv](https://commons.wikimedia.org/wiki/File:Flock_of_birds_at_Rome.ogv) | Nick Shilov | Public domain | 0:09, 9 s, flipped + mirrored |
+| murmuration | [Starling cloud.webm](https://commons.wikimedia.org/wiki/File:Starling_cloud.webm) | P K ([Flickr](https://www.flickr.com/photos/uair01/)) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | 0:00, 8 s, sky cropped, mirrored |
 | shorebirds | [Bird Clip Birds 2 Flockswarming 1](https://archive.org/details/BirdClipBirds2Flockswarming1) | — | [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/) | 0:46, 9 s |
 | water-lily | [Water lily time-lapse.ogv](https://commons.wikimedia.org/wiki/File:Water_lily_time-lapse.ogv) | solarissmoke | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 0:00, 12 s |
 | lily-pond | [Water lilies in Singapore.webm](https://commons.wikimedia.org/wiki/File:Water_lilies_in_Singapore.webm) | Jnzl's Public Domain Photos | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | 0:00, 10 s |
@@ -35,3 +35,6 @@ each source page, where the licence is stated.
 
 Earlier loops (New Orleans 1941, Coney Island 1940, American Look 1958, Texas Farm Family 1952, Market Street
 1906; Prelinger Archives, Public Domain) were replaced on 2026-11-20 and remain in git history.
+
+The first murmuration loop (Flock of birds at Rome, public domain) was replaced on 2026-11-21 with the Rotterdam
+starlings and remains in git history.

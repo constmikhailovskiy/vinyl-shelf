@@ -8,8 +8,8 @@ export interface Loop {
 }
 
 export const LOOPS: Loop[] = [
-  { id: "murmuration", credit: "Starlings over Rome · Nick Shilov · public domain · altered",
-    href: "https://commons.wikimedia.org/wiki/File:Flock_of_birds_at_Rome.ogv" },
+  { id: "murmuration", credit: "Starlings over Rotterdam · P K · CC BY 2.0 · altered",
+    href: "https://commons.wikimedia.org/wiki/File:Starling_cloud.webm" },
   { id: "shorebirds", credit: "Flock swarming · public domain · altered",
     href: "https://archive.org/details/BirdClipBirds2Flockswarming1" },
   { id: "water-lily", credit: "Water lily time-lapse · solarissmoke · CC BY 3.0 · altered",

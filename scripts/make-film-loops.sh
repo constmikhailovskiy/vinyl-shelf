@@ -54,7 +54,7 @@ make() {
 }
 
 # name            file                     start dur  pre-filter   mirror
-make murmuration   rome.ogv                 9     9    "hflip"      yes
+make murmuration   rotterdam.webm           0     8    "crop=960:540:160:40" yes
 make shorebirds    flockswarming.mp4        46    9    ""           no
 make water-lily    lily-timelapse.ogv       0     12   ""           no
 make lily-pond     lilies-singapore.webm    0     10   ""           no
