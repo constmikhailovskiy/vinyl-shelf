@@ -117,6 +117,14 @@ export function RecordView({
     return () => { live = false; };
   }, [album.id, album.artist, album.title]);
 
+  // A new album (going from one record page to the next keeps this component): drop everything the last one loaded.
+  useEffect(() => {
+    setDetails(null);
+    setFacts(null);
+    setRecs(null);
+    setPage(0);
+  }, [album.id]);
+
   useEffect(() => {
     let live = true;
     if (album.discogsReleaseId) fetchDetails(album.discogsReleaseId).then((d) => live && setDetails(d));

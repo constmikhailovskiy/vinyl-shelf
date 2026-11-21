@@ -127,6 +127,23 @@ describe("RecordView places (shelf, wishlist, neither)", () => {
     expect(api.recsCalls).toBe(1);
   });
 
+  it("going from one record to another drops the first one's details and facts", async () => {
+    api.facts = { status: "ok", data: { facts: [{ text: "About Heaven.", quote: "q" }], source: { title: "t", url: "https://x" } } };
+    const ui = (a: Album, p: Place) => (
+      <MemoryRouter initialEntries={["/r/x"]}>
+        <Routes><Route path="/r/x" element={<RecordView album={a} cover={undefined} shelf={[]} place={p} />} /></Routes>
+      </MemoryRouter>
+    );
+    const r = render(ui(heaven, "shelf"));
+    expect(await screen.findByText("Dream Pop, Ethereal")).toBeInTheDocument();
+    expect(await screen.findByText("About Heaven.")).toBeInTheDocument();
+    r.rerender(ui(souvlaki, "none"));
+    await tick();
+    expect(screen.queryByText("Dream Pop, Ethereal")).toBeNull();
+    expect(screen.queryByText("17 Sep 1990")).toBeNull();
+    expect(screen.queryByText("About Heaven.")).toBeNull();
+  });
+
   it("Remove from wishlist goes back", async () => {
     const h = renderPlace("wishlist");
     await userEvent.click(screen.getByRole("button", { name: "Remove from wishlist" }));
