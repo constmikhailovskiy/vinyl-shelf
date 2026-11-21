@@ -107,12 +107,15 @@ describe("RecordView places (shelf, wishlist, neither)", () => {
     expect(h.onAddWish).toHaveBeenCalledTimes(1);
   });
 
-  it("on the wishlist: Got it and Remove from wishlist, with fun facts", async () => {
+  it("on the wishlist: Got it and Remove from wishlist, with fun facts but no suggestions", async () => {
+    api.recs = { status: "ok", data: { recs: [rec("Lush", "Spooky")] } };
     const h = renderPlace("wishlist");
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add to shelf" })).toBeNull();
     await tick();
     expect(api.factsCalls).toBe(1);
+    expect(api.recsCalls).toBe(0);
+    expect(screen.queryByRole("heading", { name: "Not on your shelf yet" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(h.onTake).toHaveBeenCalledTimes(1);
   });

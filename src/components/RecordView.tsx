@@ -136,14 +136,22 @@ export function RecordView({
     return () => { live = false; };
   }, [album.id, album.discogsReleaseId]);
 
-  // Model-made parts: only for an album on the shelf or the wishlist (the cost guard), asked again when it lands there.
+  // Model-made parts (the cost guard): fun facts for an album on the shelf or the wishlist; suggestions only for one on
+  // the shelf ("Not on your shelf yet" is about growing what you own, not about a record you're still wishing for).
+  // Each is asked again when the album lands where it applies.
+  const onShelf = place === "shelf";
   useEffect(() => {
     if (!saved) return;
     let live = true;
     fetchFacts(album.artist, album.title).then((f) => live && setFacts(f));
-    fetchRecs(album.artist, album.title).then((r) => live && setRecs(r));
     return () => { live = false; };
   }, [album.id, album.artist, album.title, saved]);
+  useEffect(() => {
+    if (!onShelf) return;
+    let live = true;
+    fetchRecs(album.artist, album.title).then((r) => live && setRecs(r));
+    return () => { live = false; };
+  }, [album.id, album.artist, album.title, onShelf]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -268,8 +276,8 @@ export function RecordView({
           </section>
         )}
 
-        {saved && recs === null && <section className="loading"><Spinner label="Digging for records you don't own yet…" egg={egg} /></section>}
-        {saved && recs && (recs.status === "capped" || recs.status === "error" || shown.length > 0) && (
+        {onShelf && recs === null && <section className="loading"><Spinner label="Digging for records you don't own yet…" egg={egg} /></section>}
+        {onShelf && recs && (recs.status === "capped" || recs.status === "error" || shown.length > 0) && (
           <section>
             <div className="section-head">
               <h2>Not on your shelf yet</h2>

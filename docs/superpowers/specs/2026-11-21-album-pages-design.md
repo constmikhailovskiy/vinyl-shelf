@@ -18,7 +18,8 @@ album they meet, see its details, and file it: on the shelf, on the wishlist, or
   - **On your shelf:** "Remove from shelf" (as today). Fun facts and suggestions, as today.
   - **On your wishlist:** "Got it" (moves it to the shelf; the page stays, now in the shelf state) and
     "Remove from wishlist" (back to the wishlist, as "Remove from shelf" goes back to the shelf *(my call)*).
-    Fun facts and suggestions load.
+    Fun facts load; suggestions don't *(changed 2026-11-21 at the owner's request: "Not on your shelf yet" is for
+    shelf records only)*.
   - **In neither:** "Add to shelf" and "Add to wishlist". Cover, details (original year and label via
     `/api/meta`) and listen links. **No fun facts and no suggestions**, and no requests for them. A quiet line says
     "Add it to your shelf or wishlist to see fun facts and suggestions." Adding switches the state and loads both.
