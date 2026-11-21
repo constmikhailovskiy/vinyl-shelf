@@ -51,11 +51,14 @@ export async function addToShelf(a: Album): Promise<void> {
 }
 
 export const SHELF_CHANGED = "vs:shelf-changed";
+/** A sync wrote merged lists: pages reload, but it isn't a local edit (so it never sets off another sync). */
+export const SYNC_APPLIED = "vs:sync-applied";
 
-/** Calls `fn` whenever the shelf is saved in this tab; returns the unsubscribe. */
+/** Calls `fn` whenever the shelf is saved in this tab, by the person or by a sync; returns the unsubscribe. */
 export function onShelfChange(fn: () => void): () => void {
   window.addEventListener(SHELF_CHANGED, fn);
-  return () => window.removeEventListener(SHELF_CHANGED, fn);
+  window.addEventListener(SYNC_APPLIED, fn);
+  return () => { window.removeEventListener(SHELF_CHANGED, fn); window.removeEventListener(SYNC_APPLIED, fn); };
 }
 
 export async function removeAlbum(id: string): Promise<Album[]> {

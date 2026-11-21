@@ -1,7 +1,7 @@
 import { get, set, update } from "idb-keyval";
 import { albumKey } from "../../shared/normalize";
 import type { Album } from "../../shared/types";
-import { loadShelf, saveShelf, WISHLIST, type StoredWish } from "./store";
+import { loadShelf, saveShelf, SYNC_APPLIED, WISHLIST, type StoredWish } from "./store";
 
 /** A record you'd love to receive as a present. Never on the shelf, never counted with it. */
 export type Wish = StoredWish;
@@ -13,7 +13,8 @@ export const WISHLIST_CHANGED = "vs:wishlist-changed";
 const changed = () => { try { window.dispatchEvent(new Event(WISHLIST_CHANGED)); } catch { /* not in a browser */ } };
 export function onWishlistChange(fn: () => void): () => void {
   window.addEventListener(WISHLIST_CHANGED, fn);
-  return () => window.removeEventListener(WISHLIST_CHANGED, fn);
+  window.addEventListener(SYNC_APPLIED, fn);
+  return () => { window.removeEventListener(WISHLIST_CHANGED, fn); window.removeEventListener(SYNC_APPLIED, fn); };
 }
 const key = (a: Pick<Album, "artist" | "title">) => albumKey(a.artist, a.title);
 
