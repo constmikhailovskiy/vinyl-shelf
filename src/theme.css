@@ -469,3 +469,11 @@ button.row.secondary { color: var(--muted); }
 .wish-import { display: inline-flex; align-items: center; font-size: 14px; }
 .wish-import.dragging { color: var(--fg); border-color: var(--accent); background: var(--card); }
 .wish-import-note { margin: 0; padding: 12px var(--gutter); border-bottom: 1px solid var(--rule); font-size: 13px; }
+
+/* Easter egg loader (Slowdive, "Souvlaki"): grill marks roll up so the skewer turns; embers flicker. */
+.spit { flex: none; overflow: visible; }
+.spit-roll { animation: spitRoll .9s linear infinite; }
+.spit-ember { animation: ember 1.3s ease-in-out infinite; }
+@keyframes spitRoll { to { transform: translateY(-6px); } }
+@keyframes ember { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .spit-roll, .spit-ember { animation: none; } }

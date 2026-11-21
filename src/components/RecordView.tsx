@@ -9,6 +9,7 @@ import { readPhoneView } from "../lib/prefs";
 import { useIsPhone } from "../lib/useIsPhone";
 import { Sleeve } from "./Sleeve";
 import { Spinner } from "./Spinner";
+import { loaderEgg } from "../lib/eggs";
 import { fetchListen, listenLinks, type ListenExact } from "../lib/listen";
 
 
@@ -128,6 +129,7 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
   const shown = visibleRecs(allRecs, shelf, album.artist, 0, 5 * (page + 1));
   const more = visibleRecs(allRecs, shelf, album.artist, shown.length, 1).length > 0;
   const tone = cover?.color ? cover : colorFromString(album.labels[0] ?? album.artist);
+  const egg = loaderEgg(album.artist, album.title);
 
   async function remove() {
     await onRemove?.(album.id);
@@ -168,7 +170,7 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
       <main className="record-main">
         {!isPhone && title}
 
-        {facts === null && <section className="loading"><Spinner label="Finding fun facts…" /></section>}
+        {facts === null && <section className="loading"><Spinner label="Finding fun facts…" egg={egg} /></section>}
         {facts && facts.status !== "empty" && (
           <section>
             <div className="section-head">
@@ -183,7 +185,7 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
           </section>
         )}
 
-        {recs === null && <section className="loading"><Spinner label="Digging for records you don't own yet…" /></section>}
+        {recs === null && <section className="loading"><Spinner label="Digging for records you don't own yet…" egg={egg} /></section>}
         {recs && (recs.status === "capped" || recs.status === "error" || shown.length > 0) && (
           <section>
             <div className="section-head">

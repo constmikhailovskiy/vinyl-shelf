@@ -74,6 +74,22 @@ describe("RecordView", () => {
     expect(screen.queryByText("Pressing")).toBeNull();
   });
 
+  it("turns a souvlaki on a spit instead of the record while Souvlaki's page loads (an easter egg)", async () => {
+    let release!: () => void;
+    api.hold = new Promise<void>((r) => { release = r; });
+    renderRecord({ ...heaven, id: "discogs:5", artist: "Slowdive", title: "Souvlaki (Remastered)", discogsReleaseId: 5 });
+    const loaders = screen.getAllByRole("status");
+    expect(loaders.length).toBeGreaterThan(0);
+    for (const l of loaders) expect(l.querySelector("[data-egg='souvlaki']")).not.toBeNull();
+    release();
+  });
+
+  it("keeps the spinning record for every other album", () => {
+    api.hold = new Promise<void>(() => {});
+    renderRecord(heaven);
+    for (const l of screen.getAllByRole("status")) expect(l.querySelector("[data-egg]")).toBeNull();
+  });
+
   it("lists fun facts with their source", async () => {
     api.facts = { status: "ok", data: {
       facts: [{ text: "One.", quote: "q" }, { text: "Two.", quote: "q" }, { text: "Three.", quote: "q" }],
