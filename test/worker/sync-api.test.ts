@@ -107,3 +107,11 @@ describe("pairing codes", () => {
     expect((await join(app, env, "ZZZZZZZZ", "2.2.2.2")).status).toBe(404);
   });
 });
+
+describe("before the database exists", () => {
+  it("answers 503 (try later) instead of failing, so a deploy without D1 can't break the site", async () => {
+    const env = fakeEnv({ DB: undefined });
+    const res = await createApp().request("/api/sync", { headers: { authorization: `Bearer ${"A".repeat(43)}` } }, env);
+    expect(res.status).toBe(503);
+  });
+});

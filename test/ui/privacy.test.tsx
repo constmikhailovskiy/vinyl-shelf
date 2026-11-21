@@ -43,4 +43,15 @@ describe("privacy page", () => {
     expect(await screen.findByText(/Cover Art Archive/, { selector: "li *, li" })).toBeInTheDocument();
     expect(within(screen.getByRole("contentinfo")).getByText(/Cover Art Archive/)).toBeInTheDocument();
   });
+
+  it("explains linked devices: what is stored, who can read it, how to delete it, and for how long", async () => {
+    open("/privacy");
+    const heading = await screen.findByRole("heading", { name: "Linked devices" });
+    const section = heading.closest("section")!;
+    expect(section).toHaveTextContent("a compressed copy of your shelf and wishlist");
+    expect(section).toHaveTextContent("a key that only your linked devices hold");
+    expect(section).toHaveTextContent("Anyone with that key, or with a code while it lasts, can read and change the copy");
+    expect(section).toHaveTextContent("Stop syncing everywhere");
+    expect(section).toHaveTextContent("365 days");
+  });
 });

@@ -50,6 +50,15 @@
 				"limit": 5,
 				"period": 60
 			}
+		},
+		// Link this phone: 60 sync requests a minute per visitor.
+		{
+			"name": "SYNC_LIMITER",
+			"namespace_id": "1004",
+			"simple": {
+				"limit": 60,
+				"period": 60
+			}
 		}
 	]
 }

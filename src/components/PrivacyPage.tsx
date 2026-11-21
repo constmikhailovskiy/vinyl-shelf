@@ -12,15 +12,15 @@ export function PrivacyPage() {
       <main className="prose">
         <h1>Privacy</h1>
         <p className="lead">
-          Reshelved has no accounts, no cookies and no analytics. Your shelf lives in your own browser. The only thing
-          our server keeps about you is a shelf you choose to share.
+          Reshelved has no accounts, no cookies and no analytics. Your shelf lives in your own browser. The only things
+          our server keeps are a shelf you choose to share and, if you link devices, a copy they keep in step.
         </p>
 
         <h2>In your browser</h2>
         <p>
           Your shelf (the records you import or add), their covers, your view and sort settings, your place in the crate
           and the shelves you saved to Liked are stored in this browser only (IndexedDB, localStorage and sessionStorage).
-          They never leave it unless you share your shelf. Clearing this site's data in your browser removes all of it.
+          They never leave it unless you share your shelf or link another device. Clearing this site's data in your browser removes all of it.
         </p>
 
         <h2>On our server</h2>
@@ -43,6 +43,21 @@ export function PrivacyPage() {
           Covers, fun facts and recommendations are cached on our server per album, for everyone. That cache holds
           nothing about you.
         </p>
+
+        <section>
+          <h2>Linked devices</h2>
+          <p>
+            When you link devices (Devices, at the foot of any page), we store a compressed copy of your shelf and wishlist
+            so they stay the same on each of them. It's filed under a scrambled form (a hash) of a key that only your linked
+            devices hold. It holds nothing that identifies you: no name, no email, no account.
+          </p>
+          <p>
+            Anyone with that key, or with a code while it lasts, can read and change the copy, so treat a code like a
+            password; codes work once and expire after 10 minutes. <strong>Stop syncing everywhere</strong> on the Devices
+            page deletes the copy at once; your devices keep their own records. A copy nobody has synced for 365 days is
+            deleted.
+          </p>
+        </section>
 
         <h2>Other services</h2>
         <ul>

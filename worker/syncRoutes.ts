@@ -42,8 +42,14 @@ function newCode(): string {
 const normalCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 export function registerSyncRoutes(r: Hono<{ Bindings: Env }>, now: () => Date = () => new Date()) {
-  r.use("/api/sync", async (c, next) => { await next(); for (const [k, v] of Object.entries(noStore)) c.res.headers.set(k, v); });
-  r.use("/api/sync/*", async (c, next) => { await next(); for (const [k, v] of Object.entries(noStore)) c.res.headers.set(k, v); });
+  // Every sync answer: never cached, never indexed; and "try later" until the D1 database is bound.
+  const guard = async (c: C, next: () => Promise<void>) => {
+    if (!c.env.DB) { c.res = c.json({ error: "sync is not set up yet" }, 503); }
+    else await next();
+    for (const [k, v] of Object.entries(noStore)) c.res.headers.set(k, v);
+  };
+  r.use("/api/sync", guard);
+  r.use("/api/sync/*", guard);
 
   r.get("/api/sync", async (c) => {
     const key = bearerKey(c);
