@@ -9,6 +9,7 @@ import { readPhoneView } from "../lib/prefs";
 import { useIsPhone } from "../lib/useIsPhone";
 import { Sleeve } from "./Sleeve";
 import { Spinner } from "./Spinner";
+import type { Place } from "../lib/place";
 import { loaderEgg } from "../lib/eggs";
 import { fetchListen, listenLinks, type ListenExact } from "../lib/listen";
 
@@ -74,9 +75,22 @@ export interface RecordViewProps {
   backLabel?: string;
   /** "＋ Wish" on suggestions (into the viewer's own wishlist, also on a friend's record page). */
   wish?: WishForRecs | undefined;
+  /**
+   * Where the album is for this viewer; "shelf" unless said. In "none" the page shows details and listen links only:
+   * fun facts and suggestions come from the language model, so they are never asked for an album nobody kept.
+   */
+  place?: Place;
+  onAddShelf?: () => Promise<void>;
+  onAddWish?: () => Promise<void>;
+  /** "Got it": the wish moves to the shelf; the page stays and becomes a shelf page. */
+  onTake?: () => Promise<void>;
+  onRemoveWish?: () => Promise<void>;
 }
 
-export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", backLabel, wish }: RecordViewProps) {
+export function RecordView({
+  album, cover, shelf, onRemove, backTo = "/shelf", backLabel, wish, place = "shelf", onAddShelf, onAddWish, onTake, onRemoveWish,
+}: RecordViewProps) {
+  const saved = place !== "none";
   const navigate = useNavigate();
   const isPhone = useIsPhone();
   const [details, setDetails] = useState<Section<Details> | null>(null);
@@ -95,10 +109,17 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
   useEffect(() => {
     let live = true;
     if (album.discogsReleaseId) fetchDetails(album.discogsReleaseId).then((d) => live && setDetails(d));
+    return () => { live = false; };
+  }, [album.id, album.discogsReleaseId]);
+
+  // Model-made parts: only for an album on the shelf or the wishlist (the cost guard), asked again when it lands there.
+  useEffect(() => {
+    if (!saved) return;
+    let live = true;
     fetchFacts(album.artist, album.title).then((f) => live && setFacts(f));
     fetchRecs(album.artist, album.title).then((r) => live && setRecs(r));
     return () => { live = false; };
-  }, [album.id, album.discogsReleaseId, album.artist, album.title]);
+  }, [album.id, album.artist, album.title, saved]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -164,14 +185,29 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
             <div key={k}><dt>{k}</dt><dd className={mono ? "mono" : undefined}>{v}</dd></div>
           ))}
         </dl>
-        {onRemove && <button type="button" className="ghost" onClick={remove}>Remove from shelf</button>}
+        {place === "shelf" && onRemove && <button type="button" className="ghost" onClick={remove}>Remove from shelf</button>}
+        {place === "wishlist" && (
+          <div className="record-actions">
+            {onTake && <button type="button" className="pill-btn on" onClick={() => void onTake()}>Got it</button>}
+            {onRemoveWish && (
+              <button type="button" className="ghost" onClick={async () => { await onRemoveWish(); navigate(backTo); }}>Remove from wishlist</button>
+            )}
+          </div>
+        )}
+        {place === "none" && (
+          <div className="record-actions">
+            {onAddShelf && <button type="button" className="pill-btn on" onClick={() => void onAddShelf()}>Add to shelf</button>}
+            {onAddWish && <button type="button" className="ghost" onClick={() => void onAddWish()}>Add to wishlist</button>}
+          </div>
+        )}
       </aside>
 
       <main className="record-main">
         {!isPhone && title}
 
-        {facts === null && <section className="loading"><Spinner label="Finding fun facts…" egg={egg} /></section>}
-        {facts && facts.status !== "empty" && (
+        {!saved && <p className="quiet record-unsaved">Add it to your shelf or wishlist to see fun facts and suggestions.</p>}
+        {saved && facts === null && <section className="loading"><Spinner label="Finding fun facts…" egg={egg} /></section>}
+        {saved && facts && facts.status !== "empty" && (
           <section>
             <div className="section-head">
               <h2>Fun facts</h2>
@@ -185,8 +221,8 @@ export function RecordView({ album, cover, shelf, onRemove, backTo = "/shelf", b
           </section>
         )}
 
-        {recs === null && <section className="loading"><Spinner label="Digging for records you don't own yet…" egg={egg} /></section>}
-        {recs && (recs.status === "capped" || recs.status === "error" || shown.length > 0) && (
+        {saved && recs === null && <section className="loading"><Spinner label="Digging for records you don't own yet…" egg={egg} /></section>}
+        {saved && recs && (recs.status === "capped" || recs.status === "error" || shown.length > 0) && (
           <section>
             <div className="section-head">
               <h2>Not on your shelf yet</h2>

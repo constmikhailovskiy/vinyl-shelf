@@ -11,16 +11,19 @@ const api = vi.hoisted(() => ({
   facts: { status: "empty" } as Section<FactsData>,
   recs: { status: "empty" } as Section<{ recs: Rec[] }>,
   detailsCalls: 0,
+  factsCalls: 0,
+  recsCalls: 0,
   hold: null as Promise<void> | null,
 }));
 vi.mock("../../src/lib/api", () => ({
   fetchDetails: async () => { api.detailsCalls++; return api.details; },
-  fetchFacts: async () => { if (api.hold) await api.hold; return api.facts; },
-  fetchRecs: async () => { if (api.hold) await api.hold; return api.recs; },
+  fetchFacts: async () => { api.factsCalls++; if (api.hold) await api.hold; return api.facts; },
+  fetchRecs: async () => { api.recsCalls++; if (api.hold) await api.hold; return api.recs; },
   fetchCover: async () => null,
 }));
 
 import { RecordView } from "../../src/components/RecordView";
+import type { Place } from "../../src/lib/place";
 
 const heaven: Album = {
   id: "discogs:138667", artist: "Cocteau Twins", title: "Heaven Or Las Vegas", year: 1990, labels: ["4AD", "Rough Trade"],
@@ -46,7 +49,70 @@ beforeEach(() => {
   api.facts = { status: "empty" };
   api.recs = { status: "empty" };
   api.detailsCalls = 0;
+  api.factsCalls = 0;
+  api.recsCalls = 0;
   api.hold = null;
+});
+
+describe("RecordView places (shelf, wishlist, neither)", () => {
+  const souvlaki: Album = { ...heaven, id: "deezer:224401", artist: "Slowdive", title: "Souvlaki", discogsReleaseId: undefined } as Album;
+  const handlers = () => ({
+    onAddShelf: vi.fn(async () => {}), onAddWish: vi.fn(async () => {}),
+    onTake: vi.fn(async () => {}), onRemoveWish: vi.fn(async () => {}),
+  });
+  function renderPlace(place: Place, h = handlers(), album = souvlaki) {
+    const ui = (p: Place) => (
+      <MemoryRouter initialEntries={["/r/x"]}>
+        <Routes>
+          <Route path="/r/x" element={<RecordView album={album} cover={undefined} shelf={[]} place={p} backTo="/wishlist" {...h} />} />
+          <Route path="/wishlist" element={<p>wishlist page</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const r = render(ui(place));
+    return { ...h, rerenderAt: (p: Place) => r.rerender(ui(p)) };
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 20));
+
+  it("in neither list: Add to shelf and Add to wishlist, and never asks for fun facts or suggestions", async () => {
+    const h = renderPlace("none");
+    await tick();
+    expect(screen.getByRole("button", { name: "Add to shelf" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to wishlist" })).toBeInTheDocument();
+    expect(screen.getByText("Add it to your shelf or wishlist to see fun facts and suggestions.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove from shelf" })).toBeNull();
+    expect(api.factsCalls).toBe(0);
+    expect(api.recsCalls).toBe(0);
+    await userEvent.click(screen.getByRole("button", { name: "Add to wishlist" }));
+    expect(h.onAddWish).toHaveBeenCalledTimes(1);
+  });
+
+  it("on the wishlist: Got it and Remove from wishlist, with fun facts", async () => {
+    const h = renderPlace("wishlist");
+    expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to shelf" })).toBeNull();
+    await tick();
+    expect(api.factsCalls).toBe(1);
+    await userEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(h.onTake).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for fun facts once, when the album lands in a list", async () => {
+    const { rerenderAt } = renderPlace("none");
+    await tick();
+    expect(api.factsCalls).toBe(0);
+    rerenderAt("shelf");
+    await tick();
+    expect(api.factsCalls).toBe(1);
+    expect(api.recsCalls).toBe(1);
+  });
+
+  it("Remove from wishlist goes back", async () => {
+    const h = renderPlace("wishlist");
+    await userEvent.click(screen.getByRole("button", { name: "Remove from wishlist" }));
+    expect(h.onRemoveWish).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("wishlist page")).toBeInTheDocument();
+  });
 });
 
 describe("RecordView", () => {

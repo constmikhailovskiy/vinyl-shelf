@@ -504,3 +504,6 @@ label.empty-action { cursor: pointer; }
 .moon-star { animation: ember 2.4s ease-in-out infinite; }
 @keyframes moonPhase { from { transform: translateX(-42px); } to { transform: translateX(42px); } }
 @media (prefers-reduced-motion: reduce) { .moon-shadow { animation: none; transform: translateX(20px); } .moon-star { animation: none; } }
+/* Record page: Add to shelf / Add to wishlist, or Got it / Remove from wishlist. */
+.record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.record-unsaved { margin: 0; }
