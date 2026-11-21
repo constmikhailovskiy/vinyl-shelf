@@ -6,6 +6,7 @@ import { cached } from "./cache";
 import { getDetails } from "./discogs";
 import type { Env } from "./env";
 import { buildFacts } from "./facts";
+import { findCoverArt } from "./coverart";
 import type { FetchFn } from "./http";
 import { findDeezerCover, searchDeezer, deezerAlbumUrl, findDeezerUrl } from "./deezer";
 import { findAppleMusicUrl, findArtwork } from "./itunes";
@@ -99,7 +100,7 @@ export function createApp(deps: Deps = {}) {
     return c.json(links);
   });
 
-  // Cover for one album: Deezer, then iTunes. Only hits are stored, misses would spend KV writes.
+  // Cover for one album: Deezer, then iTunes, then the Cover Art Archive. Only hits are stored, misses would spend KV writes.
   app.get("/api/cover", async (c) => {
     const artist = c.req.query("artist") ?? "";
     const title = c.req.query("title") ?? "";
@@ -109,7 +110,8 @@ export function createApp(deps: Deps = {}) {
       const hit = await c.env.KV.get<{ url: string }>(key, "json");
       if (hit) return c.json(hit);
       if (await overLimit(c.env, c.req.header("cf-connecting-ip"), c.env.COVER_LIMITER)) return c.json({ url: null }, 429);
-      const url = (await findDeezerCover(artist, title, fetchFn)) ?? (await findArtwork(artist, title, fetchFn));
+      const url = (await findDeezerCover(artist, title, fetchFn)) ?? (await findArtwork(artist, title, fetchFn))
+        ?? (await findCoverArt(artist, title, fetchFn));
       if (url) await c.env.KV.put(key, JSON.stringify({ url }), { expirationTtl: 30 * DAY });
       return c.json({ url });
     } catch {

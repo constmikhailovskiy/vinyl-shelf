@@ -37,4 +37,10 @@ describe("privacy page", () => {
     expect(text).toContain("I'll bring this");
     expect(text).toContain("60 days");
   });
+
+  it("names the Cover Art Archive among the cover sources, in the footer and on the privacy page", async () => {
+    open("/privacy");
+    expect(await screen.findByText(/Cover Art Archive/, { selector: "li *, li" })).toBeInTheDocument();
+    expect(within(screen.getByRole("contentinfo")).getByText(/Cover Art Archive/)).toBeInTheDocument();
+  });
 });
