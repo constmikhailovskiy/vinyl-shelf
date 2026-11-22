@@ -1,4 +1,4 @@
-import type { Album, Details, FactsData, Rec, Section } from "../../shared/types";
+import type { Album, AlbumInfo, Details, FactsData, Rec, SearchAlbum, Section } from "../../shared/types";
 
 async function section<T>(url: string): Promise<Section<T>> {
   try {
@@ -40,15 +40,21 @@ export async function fetchMeta(a: Pick<Album, "artist" | "title" | "deezerAlbum
 
 /** One Deezer album by id (a suggestion's page opened by link or reload); null when Deezer has none. */
 export async function fetchAlbum(deezerId: string): Promise<Album | null> {
+  return (await fetchAlbumInfo(deezerId))?.album ?? null;
+}
+
+/** The same, with what Deezer's album page adds (track count, length): for a search result's details. */
+export async function fetchAlbumInfo(deezerId: string): Promise<AlbumInfo | null> {
   const res = await fetch(`/api/album/${encodeURIComponent(deezerId)}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`album lookup ${res.status}`);
-  return ((await res.json()) as { album: Album | null }).album;
+  const body = (await res.json()) as AlbumInfo | { album: null };
+  return body.album ? (body as AlbumInfo) : null;
 }
 
 /** Albums to add to the shelf, from Deezer via our Worker. Throws when the search fails. */
-export async function searchAlbums(query: string): Promise<Album[]> {
+export async function searchAlbums(query: string): Promise<SearchAlbum[]> {
   const res = await fetch(`/api/search?${new URLSearchParams({ q: query })}`);
   if (!res.ok) throw new Error(`search ${res.status}`);
-  return ((await res.json()) as { albums: Album[] }).albums;
+  return ((await res.json()) as { albums: SearchAlbum[] }).albums;
 }

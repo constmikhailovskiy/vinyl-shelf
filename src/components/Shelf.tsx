@@ -134,6 +134,7 @@ export function ShelfView({
           heading="Add to shelf"
           primary={{
             label: "Add",
+            longLabel: "Add to shelf",
             name: (a) => `Add ${a.title} by ${a.artist} to shelf`,
             done: "On your shelf",
             has: (a) => ownedKeys.has(albumKey(a.artist, a.title)),

@@ -3,7 +3,7 @@ import { createApp } from "../../worker/index";
 import { fakeEnv, routeFetch } from "./fakes";
 
 const json = (body: unknown) => () => new Response(JSON.stringify(body));
-const souvlaki = { id: 224401, title: "Souvlaki", record_type: "album", label: "Creation Records", artist: { name: "Slowdive" } };
+const souvlaki = { id: 224401, title: "Souvlaki", record_type: "album", label: "Creation Records", artist: { name: "Slowdive" }, nb_tracks: 10, duration: 2940 };
 
 describe("GET /api/album/:deezerId", () => {
   it("returns the Deezer album as a record: deezer id, label, no year (Deezer's date is often a reissue's)", async () => {
@@ -13,7 +13,7 @@ describe("GET /api/album/:deezerId", () => {
     expect(await res.json()).toEqual({ album: {
       id: "deezer:224401", artist: "Slowdive", title: "Souvlaki", year: null, labels: ["Creation Records"], catalogNos: [],
       format: "Album", discs: 1, dateAdded: null, deezerAlbumId: 224401,
-    } });
+    }, tracks: 10, durationSec: 2940 });
   });
 
   it("is 404 when Deezer has no such album", async () => {

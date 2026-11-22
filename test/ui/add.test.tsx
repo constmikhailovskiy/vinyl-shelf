@@ -48,12 +48,14 @@ describe("find or add a record", () => {
     expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ id: "deezer:rg-1", title: "Spooky" }));
   });
 
-  it("adds when you click anywhere on the row, once", async () => {
+  it("a tap on the row opens it (no add); its Add button adds, once", async () => {
     const onAdd = renderShelf(async () => [dzAlbum("Lush", "Spooky", "rg-1")]);
     await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
     await userEvent.click(await screen.findByText("Spooky"));
+    expect(onAdd).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Add Spooky by Lush to shelf" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("On your shelf")).toBeInTheDocument();
+    expect((await screen.findAllByText("On your shelf")).length).toBeGreaterThan(0); // the row, and its open panel
   });
 
   it("does nothing when you click a row you already own", async () => {
@@ -63,7 +65,7 @@ describe("find or add a record", () => {
     expect(onAdd).not.toHaveBeenCalled();
   });
 
-  it("Add to wishlist saves the record and shows Wished ✓; a row click still adds to the shelf", async () => {
+  it("Add to wishlist saves the record and shows Wished ✓; Add still adds to the shelf", async () => {
     const wished = new Set<string>();
     const wish = { has: (a: { title: string }) => wished.has(a.title), addAlbum: vi.fn(async (a: Album) => { wished.add(a.title); }) };
     const onAdd = renderShelf(async () => [dz("Lush", "Spooky", "rg-1")], undefined, wish);
@@ -72,7 +74,7 @@ describe("find or add a record", () => {
     expect(wish.addAlbum).toHaveBeenCalledWith(expect.objectContaining({ title: "Spooky" }));
     expect(onAdd).not.toHaveBeenCalled();
     expect(await screen.findByText("Wished ✓")).toBeInTheDocument();
-    await userEvent.click(screen.getByText("Spooky"));
+    await userEvent.click(screen.getByRole("button", { name: "Add Spooky by Lush to shelf" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
@@ -80,7 +82,7 @@ describe("find or add a record", () => {
     const onUndoAdd = vi.fn(async (_a: Album) => {});
     const onAdd = renderShelf(async () => [dz("Lush", "Spooky", "rg-1")], undefined, undefined, onUndoAdd);
     await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
-    await userEvent.click(await screen.findByText("Spooky"));
+    await userEvent.click(await screen.findByRole("button", { name: "Add Spooky by Lush to shelf" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
     await userEvent.click(await screen.findByRole("button", { name: "Undo adding Spooky" }));
     expect(onUndoAdd).toHaveBeenCalledWith(expect.objectContaining({ title: "Spooky" }));
@@ -91,7 +93,7 @@ describe("find or add a record", () => {
     const onAdd = vi.fn(() => new Promise<void>(() => {}));
     renderShelf(async () => [dz("Lush", "Spooky", "rg-1")], onAdd, undefined, vi.fn(async () => {}));
     await userEvent.type(screen.getByRole("searchbox", { name: "Find or add a record" }), "spooky");
-    await userEvent.click(await screen.findByText("Spooky"));
+    await userEvent.click(await screen.findByRole("button", { name: "Add Spooky by Lush to shelf" }));
     expect(await screen.findByRole("button", { name: "Undo adding Spooky" })).toBeInTheDocument();
   });
 

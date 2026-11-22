@@ -549,3 +549,16 @@ label.empty-action { cursor: pointer; }
   background: transparent; color: var(--fg); font-family: var(--mono); font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
 .devices-leave { align-items: center; }
 .devices-ask p { margin: 0; font-size: 18px; line-height: 1.45; }
+
+/* Search results: a cover per row; a tap opens the details (original year, label, tracks, length, listen links). */
+.add-open { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.add-open:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.add-cover { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius: 2px; background: var(--card); }
+.add-item.open > .add-row { background: var(--card); border-bottom-color: transparent; }
+.add-details { display: flex; flex-wrap: wrap; gap: 16px 20px; padding: 6px var(--gutter) 18px; background: var(--card);
+  border-bottom: 1px solid var(--rule); }
+.add-details-cover { width: 140px; height: 140px; flex: none; object-fit: cover; border-radius: 2px; background: var(--bg); }
+.add-details-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1 1 220px; }
+.add-details-line { margin: 0; font-size: 15px; }
+@media (max-width: 640px) { .add-details-cover { width: 112px; height: 112px; } }

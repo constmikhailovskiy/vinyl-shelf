@@ -68,3 +68,9 @@ export type SharedAlbum = Pick<Album, "id" | "artist" | "title" | "year" | "labe
 
 /** A shared shelf as viewers get it: never the owner key or its hash. */
 export interface PublicShare { name: string; albums: SharedAlbum[]; wishlist: SharedAlbum[]; createdAt: string; updatedAt: string }
+
+/** A search result: a record plus what Deezer's search reply gives for free (dropped before a record is saved). */
+export type SearchAlbum = Album & { cover?: string; tracks?: number };
+
+/** One Deezer album with the extras its own page has. */
+export interface AlbumInfo { album: Album; tracks?: number; durationSec?: number }

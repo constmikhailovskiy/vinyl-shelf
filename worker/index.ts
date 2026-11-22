@@ -160,8 +160,8 @@ export function createApp(deps: Deps = {}) {
     if (!/^\d{1,15}$/.test(c.req.param("deezerId")) || !Number.isInteger(id)) return c.json({ album: null }, 400);
     if (await overLimit(c.env, c.req.header("cf-connecting-ip"), c.env.COVER_LIMITER)) return c.json({ album: null }, 429);
     try {
-      const album = await deezerAlbum(id, fetchFn);
-      return album ? c.json({ album }) : c.json({ album: null }, 404);
+      const info = await deezerAlbum(id, fetchFn);
+      return info ? c.json(info) : c.json({ album: null }, 404);
     } catch {
       return c.json({ album: null }, 502);
     }

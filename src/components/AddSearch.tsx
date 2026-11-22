@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import type { Album } from "../../shared/types";
+import type { Album, SearchAlbum } from "../../shared/types";
+import { fetchAlbumInfo, fetchMeta } from "../lib/api";
+import { listenLinks } from "../lib/listen";
 
 /** One thing a search result can be added to (the shelf, or the wishlist). */
 export interface AddAction {
   /** Button text, short: "Add", "Wish", "I own it". */
   label: string;
+  /** The same in the details panel, where there's room: "Add to shelf". */
+  longLabel?: string;
   /** Spoken button name for one result, e.g. "Add Spooky by Lush to shelf". */
   name(a: Album): string;
   /** Status once there: "On your shelf", "Wished ✓". */
@@ -19,7 +23,7 @@ export interface AddAction {
 
 export interface AddSearchProps {
   query: string;
-  searchAlbums(q: string): Promise<Album[]>;
+  searchAlbums(q: string): Promise<SearchAlbum[]>;
   heading: string;
   /** What a tap on the row does: the list you're on. */
   primary: AddAction;
@@ -27,14 +31,57 @@ export interface AddSearchProps {
   secondary?: AddAction | undefined;
   /** Once the secondary has it, the primary is off (an owned record can't be wished for). */
   secondaryBlocks?: boolean;
+  /** A result's details, fetched only when it's opened (tests pass their own). */
+  loadInfo?: (a: SearchAlbum) => Promise<ResultInfo>;
 }
+
+/** What an opened result shows beyond its row: the original year and label, track count and length. */
+export interface ResultInfo { year: number | null; label: string | null; tracks?: number; durationSec?: number }
+
+/**
+ * One Deezer album request (label, tracks, length) and one MusicBrainz lookup (the original year; cached for everyone):
+ * only for the result someone opens, never for the whole list. No language model involved.
+ */
+async function defaultLoadInfo(a: SearchAlbum): Promise<ResultInfo> {
+  const [info, meta] = await Promise.allSettled([
+    a.deezerAlbumId ? fetchAlbumInfo(String(a.deezerAlbumId)) : Promise.resolve(null),
+    fetchMeta(a, a.labels.length === 0),
+  ]);
+  const i = info.status === "fulfilled" ? info.value : null;
+  const m = meta.status === "fulfilled" ? meta.value : null;
+  return {
+    year: m?.originalYear ?? null,
+    label: i?.album.labels[0] ?? m?.label ?? null,
+    ...((i?.tracks ?? a.tracks) !== undefined ? { tracks: (i?.tracks ?? a.tracks)! } : {}),
+    ...(i?.durationSec !== undefined ? { durationSec: i.durationSec } : {}),
+  };
+}
+
+/** A search result as saved: without the cover and track count that only the result rows use. */
+const toRecord = ({ cover: _c, tracks: _t, ...album }: SearchAlbum): Album => album;
+
+const kind = (a: SearchAlbum) => [a.artist, a.format, a.tracks ? `${a.tracks} tracks` : null].filter(Boolean).join(" · ");
+const infoLine = (i: ResultInfo) => [
+  i.year ? `Released ${i.year}` : null, i.label, i.tracks ? `${i.tracks} tracks` : null,
+  i.durationSec ? `${Math.round(i.durationSec / 60)} min` : null,
+].filter(Boolean).join(" · ");
 
 // Deezer reads quotes and colons as search syntax; keep the visitor's text plain.
 const plain = (q: string) => q.replace(/[":]/g, " ").trim();
 
 /** Deezer results for what's typed in a list's search: added to that list by a tap, or to the other by its button. */
-export function AddSearch({ query, searchAlbums, heading, primary, secondary, secondaryBlocks = false }: AddSearchProps) {
-  const [results, setResults] = useState<Album[]>([]);
+export function AddSearch({ query, searchAlbums, heading, primary, secondary, secondaryBlocks = false, loadInfo = defaultLoadInfo }: AddSearchProps) {
+  const [results, setResults] = useState<SearchAlbum[]>([]);
+  // One result open at a time, with its details once they arrive.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [infos, setInfos] = useState<Record<string, ResultInfo>>({});
+  function toggle(a: SearchAlbum) {
+    const next = openId === a.id ? null : a.id;
+    setOpenId(next);
+    if (next && !infos[a.id]) {
+      loadInfo(a).then((info) => setInfos((m) => ({ ...m, [a.id]: info }))).catch(() => {});
+    }
+  }
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   // Added from this list, shown at once (before the list reloads); `primaryHere` rows offer Undo.
   const [primaryHere, setPrimaryHere] = useState<Set<string>>(new Set());
@@ -72,32 +119,38 @@ export function AddSearch({ query, searchAlbums, heading, primary, secondary, se
         // Marked at once, so Undo is there right after the tap.
         const addPrimary = async () => {
           setPrimaryHere((s) => new Set(s).add(a.id));
-          const p = primary.add(a);
+          const p = primary.add(toRecord(a));
           pending.current.set(a.id, p);
           try { await p; } catch { setPrimaryHere(without(a.id)); } finally { pending.current.delete(a.id); }
         };
         const undo = async () => {
           await pending.current.get(a.id)?.catch(() => {});
-          await primary.undo?.(a);
+          await primary.undo?.(toRecord(a));
           setPrimaryHere(without(a.id));
         };
         const addSecondary = async () => {
           if (!secondary) return;
-          await secondary.add(a);
+          await secondary.add(toRecord(a));
           setSecondaryHere((s) => new Set(s).add(a.id));
         };
-        // The whole row adds to this list on click (a bigger target); the buttons stay for keyboard and screen
-        // readers. Clicks on the buttons are left to them, so one click adds once.
+        const isOpen = openId === a.id;
+        const info = infos[a.id] ?? { year: null, label: null, ...(a.tracks !== undefined ? { tracks: a.tracks } : {}) };
+        const deezer = a.deezerAlbumId ? `https://www.deezer.com/album/${a.deezerAlbumId}` : null;
+        // A tap on the row opens its details (it doesn't add); the quick buttons still add in one tap.
         return (
+          <div key={a.id} className={isOpen ? "add-item open" : "add-item"}>
           <div
-            key={a.id}
-            className={open ? "add-row clickable" : "add-row"}
-            onClick={open ? (e) => { if (!(e.target as Element).closest(".add-actions")) void addPrimary(); } : undefined}
+            className="add-row clickable"
+            onClick={(e) => { if (!(e.target as Element).closest(".add-actions, .add-undo, .add-open")) toggle(a); }}
           >
-            <div className="add-text">
-              <span>{a.title}</span>
-              <span className="muted">{[a.artist, a.year].filter(Boolean).join(" · ")}</span>
-            </div>
+            <button type="button" className="add-open" aria-expanded={isOpen} aria-controls={`details-${a.id}`}
+              aria-label={`${a.title}, ${kind(a)}`} onClick={() => toggle(a)}>
+              {a.cover ? <img className="add-cover" src={a.cover} alt="" loading="lazy" /> : <span className="add-cover placeholder" aria-hidden="true" />}
+              <span className="add-text">
+                <span>{a.title}</span>
+                <span className="muted">{kind(a)}</span>
+              </span>
+            </button>
             {inPrimary && primaryHere.has(a.id) && primary.undo ? (
               <span className="add-undo" role="status">
                 <span className="mono muted add-owned">{`${primary.done}${primary.done.endsWith("✓") ? "" : " ✓"}`}</span>
@@ -123,6 +176,30 @@ export function AddSearch({ query, searchAlbums, heading, primary, secondary, se
                 </button>
               </div>
             )}
+          </div>
+          {isOpen && (
+            <div className="add-details" id={`details-${a.id}`}>
+              {a.cover ? <img className="add-details-cover" src={a.cover.replace("250x250", "500x500")} alt={`${a.title} by ${a.artist}`} />
+                : <span className="add-details-cover placeholder" aria-hidden="true" />}
+              <div className="add-details-body">
+                <p className="add-details-line">{infoLine(info) || "Looking up the details…"}</p>
+                <nav className="listen" aria-label="Listen on">
+                  {listenLinks(a, { apple: null, deezer }).map((l) => (
+                    <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="listen-link">{l.label}</a>
+                  ))}
+                </nav>
+                {inPrimary ? <span className="mono muted add-owned">{primary.done}</span>
+                  : blocked ? <span className="mono muted add-owned">{secondary!.done}</span> : (
+                  <div className="record-actions">
+                    <button type="button" className="pill-btn on" onClick={() => void addPrimary()}>{primary.longLabel ?? primary.label}</button>
+                    {secondary && (inSecondary ? <span className="mono muted add-owned">{secondary.done}</span> : (
+                      <button type="button" className="ghost" onClick={() => void addSecondary()}>{secondary.longLabel ?? secondary.label}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           </div>
         );
       })}

@@ -26,6 +26,12 @@ describe("findDeezerCover", () => {
 });
 
 describe("searchDeezer", () => {
+  it("brings each result's cover and track count along (free: they're in the same reply)", async () => {
+    const [first] = await searchDeezer("heaven", routeFetch([[/deezer/, () => new Response(fx("deezer-search-heaven.json"))]]));
+    expect(first).toMatchObject({ title: "Heaven or Las Vegas", tracks: 10 });
+    expect(first!.cover).toMatch(/^https:\/\/cdn-images\.dzcdn\.net\/.*250x250/);
+  });
+
   it("maps results to albums and folds remasters into one", async () => {
     const albums = await searchDeezer("spooky lush", routeFetch([[/deezer/, () => new Response(fx("deezer-search-spooky.json"))]]));
     expect(albums[0]).toMatchObject({ id: "deezer:6508995", artist: "Lush", title: "Spooky", format: "Album", deezerAlbumId: 6508995 });

@@ -180,14 +180,14 @@ describe("adding from the Wishlist (you stay on the list you're on)", () => {
     await waitFor(() => expect(toolbar).not.toHaveAttribute("data-searching"));
   });
 
-  it("wishes from search with the row or Wish, offers Undo, and keeps you on the Wishlist", async () => {
+  it("wishes from search with Wish, offers Undo, and keeps you on the Wishlist", async () => {
     await saveShelf([owned]);
     results.albums = [dz(2, "Lush", "Spooky"), dz(3, "Slowdive", "Souvlaki")];
     open("/wishlist?add=1");
     const box = await screen.findByRole("searchbox", { name: "Find a record to wish for" });
     expect(box).toHaveFocus();
     await userEvent.type(box, "slowdive");
-    await userEvent.click(await screen.findByText("Spooky"));
+    await userEvent.click(await screen.findByRole("button", { name: "Wish for Spooky by Lush" }));
     expect(await screen.findByRole("button", { name: "Undo wishing for Spooky" })).toBeInTheDocument();
     expect((await loadWishlist()).map((w) => w.title)).toEqual(["Spooky"]);
     await userEvent.click(screen.getByRole("button", { name: "Wish for Souvlaki by Slowdive" }));

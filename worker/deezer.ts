@@ -1,5 +1,5 @@
 import { albumKey, stripEdition } from "../shared/normalize";
-import type { Album, Candidate } from "../shared/types";
+import type { Album, AlbumInfo, Candidate, SearchAlbum } from "../shared/types";
 import type { FetchFn } from "./http";
 
 const API = "https://api.deezer.com";
@@ -9,6 +9,9 @@ interface DzAlbum {
   title: string;
   record_type?: string;
   cover_xl?: string;
+  cover_medium?: string;
+  nb_tracks?: number;
+  duration?: number;
   artist?: { name: string };
 }
 
@@ -47,12 +50,12 @@ export async function deezerLabel(id: number, fetchFn: FetchFn): Promise<string 
 }
 
 /** One Deezer album as a record, or null when Deezer has none. Year left to /api/meta (Deezer dates an edition). */
-export async function deezerAlbum(id: number, fetchFn: FetchFn): Promise<Album | null> {
+export async function deezerAlbum(id: number, fetchFn: FetchFn): Promise<AlbumInfo | null> {
   const res = await fetchFn(`${API}/album/${id}`);
   if (!res.ok) throw new Error(`Deezer ${res.status}`);
   const a = (await res.json()) as DzAlbum & { label?: string; error?: unknown };
   if (a.error || !a.id || !a.artist?.name) return null;
-  return {
+  const album: Album = {
     id: `deezer:${a.id}`,
     artist: a.artist.name,
     title: a.title,
@@ -63,6 +66,11 @@ export async function deezerAlbum(id: number, fetchFn: FetchFn): Promise<Album |
     discs: 1,
     dateAdded: null,
     deezerAlbumId: a.id,
+  };
+  return {
+    album,
+    ...(typeof a.nb_tracks === "number" ? { tracks: a.nb_tracks } : {}),
+    ...(typeof a.duration === "number" ? { durationSec: a.duration } : {}),
   };
 }
 
@@ -77,9 +85,9 @@ export async function findDeezerUrl(artist: string, title: string, fetchFn: Fetc
 const FORMAT: Record<string, string> = { album: "Album", ep: "EP", single: "Single", compile: "Compilation" };
 
 /** Albums for "add to shelf". Remasters and deluxe editions of one album are folded into the first hit. */
-export async function searchDeezer(q: string, fetchFn: FetchFn): Promise<Album[]> {
+export async function searchDeezer(q: string, fetchFn: FetchFn): Promise<SearchAlbum[]> {
   const seen = new Set<string>();
-  const out: Album[] = [];
+  const out: SearchAlbum[] = [];
   for (const a of await search(q, fetchFn)) {
     const artist = a.artist?.name ?? "";
     const key = albumKey(artist, stripEdition(a.title));
@@ -96,6 +104,9 @@ export async function searchDeezer(q: string, fetchFn: FetchFn): Promise<Album[]
       discs: 1,
       dateAdded: null,
       deezerAlbumId: a.id,
+      // Free with the search reply: a 250px cover and the track count, for the result rows.
+      ...(a.cover_medium ? { cover: a.cover_medium } : {}),
+      ...(typeof a.nb_tracks === "number" ? { tracks: a.nb_tracks } : {}),
     });
   }
   return out;
