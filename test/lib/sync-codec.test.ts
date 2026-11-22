@@ -48,8 +48,11 @@ describe("sync API client", () => {
   });
 
   it("reads 404 as no copy, 409 as a conflict with the current rev, and a network failure as offline", async () => {
-    stub(() => new Response("", { status: 404 }));
+    stub(() => new Response(JSON.stringify({ error: "none" }), { status: 404 }));
     expect(await syncApi.get(KEY)).toBeNull();
+    // A 404 that isn't the sync route saying "no copy" (a deploy without it, say) must not unlink every device.
+    stub(() => new Response("Not Found", { status: 404 }));
+    await expect(syncApi.get(KEY)).rejects.toBeInstanceOf(SyncOffline);
     stub(() => new Response(JSON.stringify({ rev: 7 }), { status: 409 }));
     expect(await syncApi.put(KEY, 3, "x")).toEqual({ ok: false, rev: 7 });
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));

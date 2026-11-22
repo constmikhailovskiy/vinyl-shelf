@@ -15,7 +15,13 @@ export const syncApi = {
   /** The synced copy and its rev, or null when there is none (never made, or stopped everywhere). */
   async get(key: string): Promise<{ rev: number; body: string } | null> {
     const res = await call("/api/sync", { headers: auth(key) });
-    if (res.status === 404) return null;
+    if (res.status === 404) {
+      // Only the sync route saying "no copy for this key" means stopped; any other 404 (a deploy without the route)
+      // is a passing failure, or every linked device would unlink itself.
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (body?.error === "none") return null;
+      throw new SyncOffline("sync 404");
+    }
     if (!res.ok) throw new SyncOffline(`sync ${res.status}`);
     return { rev: Number(res.headers.get("x-sync-rev")), body: await res.text() };
   },

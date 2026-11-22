@@ -26,9 +26,12 @@ export function changedByUser(then: Album, now: Album): boolean {
 function pickBoth<T extends Album>(base: T | undefined, local: T, remote: T): T {
   const lc = !base || changedByUser(base, local);
   const rc = !base || changedByUser(base, remote);
-  const chosen = lc && !rc ? local : rc && !lc ? remote : { ...remote, ...local };
+  // Neither side changed it (only lookups differ): keep the synced copy, so two devices don't take turns uploading
+  // their own lookup times forever. A side the person changed wins; both changed: theirs, then this device's on top.
+  const chosen = lc && !rc ? local : rc && !lc ? remote : lc && rc ? { ...remote, ...local } : remote;
   // App-filled fields: keep whichever side has them, so neither device repeats the lookup.
   const out = { ...chosen } as unknown as Record<string, unknown>;
+  if ((out.labels as string[]).length === 0) out.labels = local.labels.length ? local.labels : remote.labels; // a lookup's fill
   for (const f of APP_FIELDS) {
     if (out[f] === undefined) {
       const v = (local as Record<string, unknown>)[f] ?? (remote as Record<string, unknown>)[f];

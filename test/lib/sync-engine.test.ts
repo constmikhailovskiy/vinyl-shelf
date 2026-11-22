@@ -129,4 +129,40 @@ describe("sync engine", () => {
     expect(titles(phone.lists())).toEqual(["Another", "Fair find", "One"]);
     expect(sameDoc(phone.lists(), desktop.lists())).toBe(true);
   });
+
+  it("two devices that looked up the same records at different times settle, and then stop uploading", async () => {
+    const one = (metaAt: string) => ({ ...al("discogs:1", "One"), originalYear: 1990, metaAt });
+    const server = await serverWith(doc([one("2026-11-01T00:00:00Z")]));
+    const phone = fakeDevice(doc([one("2026-11-02T00:00:00Z")]), linked(doc([one("2026-11-01T00:00:00Z")]), 1));
+    const desktop = fakeDevice(doc([one("2026-11-03T00:00:00Z")]), linked(doc([one("2026-11-01T00:00:00Z")]), 1));
+    const ep = engineFor(phone, server), ed = engineFor(desktop, server);
+    await ep.sync(); await ed.sync(); await ep.sync(); await ed.sync();
+    server.log.length = 0;
+    await ep.sync(); await ed.sync();
+    expect(server.log.filter((x) => x === "put")).toEqual([]);
+  });
+
+  it("unlinking while a sync is running stays unlinked", async () => {
+    const d = doc([al("discogs:1", "One")]);
+    const server = await serverWith(doc([...d.shelf, al("discogs:2", "Two")]));
+    const dev = fakeDevice(d, linked(d, 1));
+    dev.onNextRead(() => { void dev.state.clear(); }); // the person taps Unlink mid-sync
+    await engineFor(dev, server).sync();
+    expect(dev.link()).toBeNull();
+  });
+
+  it("an upload that fails after the local write doesn't bring back what the other device then removes", async () => {
+    const start = doc([al("discogs:1", "One")]);
+    const server = await serverWith(doc([...start.shelf, al("discogs:2", "Y")]));
+    const phone = fakeDevice(doc([...start.shelf, al("discogs:3", "Z")]), linked(start, 1));
+    const desktop = fakeDevice(doc([...start.shelf, al("discogs:2", "Y")]), linked(doc([...start.shelf, al("discogs:2", "Y")]), 1));
+    const ep = engineFor(phone, server), ed = engineFor(desktop, server);
+    server.onBeforePut(() => server.setOffline(true)); // the phone writes Y and Z here, then loses the network
+    expect(await ep.sync()).toBe("offline");
+    server.onBeforePut(null); server.setOffline(false);
+    desktop.edit((x) => ({ ...x, shelf: x.shelf.filter((r) => r.title !== "Y") })); // the desktop removes Y
+    await ed.sync(); await ep.sync(); await ed.sync();
+    expect(titles(phone.lists())).toEqual(["One", "Z"]);
+    expect(sameDoc(phone.lists(), desktop.lists())).toBe(true);
+  });
 });

@@ -12,8 +12,8 @@ export function fakeServer() {
     async get(key) { log.push("get"); if (offline) throw new SyncOffline("off"); return docs.get(key) ?? null; },
     async put(key, rev, body) {
       log.push("put");
+      beforePut?.(); // a test's hook runs first: it may land another device's write, or cut the network
       if (offline) throw new SyncOffline("off");
-      beforePut?.();
       const cur = docs.get(key);
       if ((cur?.rev ?? 0) !== rev) return { ok: false, rev: cur?.rev ?? 0 };
       docs.set(key, { rev: rev + 1, body });
