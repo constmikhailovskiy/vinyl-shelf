@@ -91,7 +91,8 @@ describe("record page for any album", () => {
   it("a wish's back link goes to the wishlist", async () => {
     await addWish(souvlaki);
     open("/r/deezer-5");
-    expect(await screen.findByRole("link", { name: /Wishlist/ , current: false })).toBeInTheDocument();
+    // Wait for the record page itself (the header's Wishlist link is always there).
+    await screen.findByRole("button", { name: "Got it" });
     expect(document.querySelector(".record .back")).toHaveAttribute("href", "/wishlist");
   });
 

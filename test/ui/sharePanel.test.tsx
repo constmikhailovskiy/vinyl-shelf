@@ -185,7 +185,7 @@ describe("owner's own link", () => {
     const button = await screen.findByRole("button", { name: "Update shared shelf" });
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
-    expect(sh.update).toHaveBeenCalledWith(ID, "key", "Konstie", [album], []);
+    await waitFor(() => expect(sh.update).toHaveBeenCalledWith(ID, "key", "Konstie", [album], []));
   });
 
   it("owner note: an empty or unreadable shelf is never uploaded", async () => {
