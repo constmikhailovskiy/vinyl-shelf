@@ -562,3 +562,9 @@ label.empty-action { cursor: pointer; }
 .add-details-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1 1 220px; }
 .add-details-line { margin: 0; font-size: 15px; }
 @media (max-width: 640px) { .add-details-cover { width: 112px; height: 112px; } }
+/* Devices as a page action: a dot once linked, accent when in sync, muted when paused. */
+.devices-link { position: relative; text-decoration: none; }
+.devices-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg); }
+.devices-link[data-sync="paused"] .devices-dot { background: var(--muted); }
+.devices-nudge .link-btn { min-height: 0; font-size: inherit; }

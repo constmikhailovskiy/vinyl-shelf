@@ -12,6 +12,7 @@ import { CsvImport } from "./CsvImport";
 import { Footer, Header } from "./Header";
 import { WishlistView } from "./WishlistView";
 import { count } from "../lib/plural";
+import { DevicesLink } from "./DevicesLink";
 
 const NOT_WANTLIST = "This doesn't look like a Discogs wantlist export. On Discogs: Wantlist → Export → Download.";
 const COLLECTION = "This looks like your collection, not your wantlist. On Discogs: Wantlist → Export → Download.";
@@ -99,6 +100,7 @@ export function WishlistPage() {
               <div className="page-actions">
                 <CsvImport id="wantlist-file" title="Import wantlist from Discogs" name="Import your Discogs wantlist"
                   onFile={(f) => void importFile(f)} />
+                <DevicesLink />
               </div>
             </div>
           </div>

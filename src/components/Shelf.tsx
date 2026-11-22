@@ -21,6 +21,8 @@ import { readPhoneView, readPref, readSavedPref, writePref } from "../lib/prefs"
 import { OWN_PATHS, type ShelfPaths } from "../lib/paths";
 import { count } from "../lib/plural";
 import { useSync } from "../lib/sync/useSync";
+import { DevicesLink } from "./DevicesLink";
+import { useLinked } from "../lib/sync/useLinked";
 
 export type View = "spines" | "grid" | "crate";
 type DeskView = Exclude<View, "crate">;
@@ -172,6 +174,11 @@ export function ShelfView({
 export function ShelfPage() {
   const shelf = useShelf();
   const { status: syncStatus } = useSync();
+  const linked = useLinked();
+  // A one-time nudge, at the moment linking is worth it (a real shelf on an unlinked device); dismissed for good.
+  const [nudgeGone, setNudgeGone] = useState(() => { try { return localStorage.getItem("vs:devices-nudge") === "dismissed"; } catch { return false; } });
+  const showNudge = linked === null && !nudgeGone && shelf.albums.length >= 10;
+  const dismissNudge = () => { setNudgeGone(true); try { localStorage.setItem("vs:devices-nudge", "dismissed"); } catch { /* storage blocked */ } };
   const wishActions = useWishActions();
   const adding = useLocation().search.includes("add=1");
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
@@ -202,10 +209,16 @@ export function ShelfPage() {
             onAdd={shelf.add}
             onUndoAdd={(a) => shelf.remove(a.id)}
             autoFocusSearch={adding}
-            actions={<SharePanel albums={shelf.albums} />}
+            actions={<><DevicesLink /><SharePanel albums={shelf.albums} /></>}
             importer={<CsvImport id="collection-file" title="Import from Discogs" name="Import your Discogs collection"
               onFile={(f) => void importFile(f)} />}
             notice={<>
+              {showNudge && (
+                <p className="wish-import-note muted devices-nudge">
+                  Use Reshelved on your phone too? <Link to="/devices">Link a device</Link>
+                  {" · "}<button type="button" className="link-btn" onClick={dismissNudge}>Dismiss</button>
+                </p>
+              )}
               {(syncStatus === "offline" || syncStatus === "error") && (
                 <p className="wish-import-note mono muted" role="status">Sync paused: couldn't reach the server. Retrying.</p>
               )}
