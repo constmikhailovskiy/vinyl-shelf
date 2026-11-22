@@ -11,6 +11,11 @@ vi.mock("../../src/lib/store", async (orig) => ({
   ...(await orig<typeof import("../../src/lib/store")>()),
   loadShelf: async () => store.shelf,
   saveShelf: async (a: Album[]) => { store.saved = a; },
+  importShelf: async (a: Album[]) => {
+    const real = await vi.importActual<typeof import("../../src/lib/store")>("../../src/lib/store");
+    store.saved = real.mergeAlbums(store.shelf, a);
+    return { added: a.length, existing: 0 };
+  },
 }));
 
 import { Landing } from "../../src/components/Landing";

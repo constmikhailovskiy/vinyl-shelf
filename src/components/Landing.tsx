@@ -1,7 +1,7 @@
 import { useEffect, useState, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { readCollection } from "../lib/csv";
-import { loadShelf, mergeAlbums, saveShelf } from "../lib/store";
+import { importShelf, loadShelf, saveShelf } from "../lib/store";
 import { FilmBackdrop } from "./FilmBackdrop";
 import { Header } from "./Header";
 import { HeroPlatter } from "./HeroPlatter";
@@ -27,7 +27,7 @@ export function Landing() {
       return;
     }
     setError(null);
-    await saveShelf(mergeAlbums(await loadShelf(), result.albums));
+    await importShelf(result.albums);
     navigate("/shelf");
   }
 

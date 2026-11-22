@@ -5,7 +5,7 @@ import { fetchCover } from "./api";
 import { coverColor, resolveCover, type CoverDeps } from "./covers";
 import { createRateQueue } from "./queue";
 import { fillMeta } from "./meta";
-import { getCover, loadShelf, mergeAlbums, onShelfChange, patchAlbum, removeAlbum, saveShelf, setCover } from "./store";
+import { addToShelf, getCover, importShelf, loadShelf, onShelfChange, patchAlbum, removeAlbum, setCover } from "./store";
 
 
 // About 4 lookups a second: a 150-record import fills in within a minute, well under Deezer's limits.
@@ -68,8 +68,8 @@ export function useShelf() {
 
   const remove = useCallback(async (id: string) => setAlbums(await removeAlbum(id)), []);
   const add = useCallback(async (a: Album) => {
-    const next = [...(await loadShelf()).filter((x) => x.id !== a.id), a];
-    await saveShelf(next);
+    await addToShelf(a); // one transaction: a sync landing meanwhile isn't overwritten
+    const next = await loadShelf();
     setAlbums(next);
     // The background loop only walks the shelf it loaded, so look up the new album's cover here: in the background,
     // so the add is done (and can be undone) as soon as it's saved.
@@ -87,13 +87,9 @@ export function useShelf() {
 
   /** A Discogs collection merged in; says how many records were new and how many were already here. */
   const importAll = useCallback(async (incoming: Album[]) => {
-    const before = await loadShelf();
-    const had = new Set(before.map((a) => a.id));
-    const ids = new Set(incoming.map((a) => a.id));
-    const existing = [...ids].filter((id) => had.has(id)).length;
-    await saveShelf(mergeAlbums(before, incoming));
+    const result = await importShelf(incoming); // one transaction, like every shelf write
     setVersion((v) => v + 1);
-    return { added: ids.size - existing, existing };
+    return result;
   }, []);
 
   // Saves made elsewhere ("Got it" on a record page, "I own it" on the wishlist) show up without a reload.

@@ -1,7 +1,7 @@
 import { get, set, update } from "idb-keyval";
 import { albumKey } from "../../shared/normalize";
 import type { Album } from "../../shared/types";
-import { loadShelf, saveShelf, SYNC_APPLIED, WISHLIST, type StoredWish } from "./store";
+import { SHELF_CHANGED, SYNC_APPLIED, tidyWishlist, transactLists, WISHLIST, type StoredWish } from "./store";
 
 /** A record you'd love to receive as a present. Never on the shelf, never counted with it. */
 export type Wish = StoredWish;
@@ -28,13 +28,16 @@ export async function loadWishlist(): Promise<Wish[]> {
 export const isWished = (list: Wish[], a: Pick<Album, "artist" | "title">) => list.some((w) => key(w) === key(a));
 
 export async function addWish(a: Album): Promise<"added" | "owned" | "wished" | "full"> {
-  if ((await loadShelf()).some((s) => key(s) === key(a))) return "owned";
-  const list = (await get<Wish[]>(WISHLIST)) ?? [];
-  if (isWished(list, a)) return "wished";
-  if (list.length >= MAX) return "full";
-  await set(WISHLIST, [...list, { ...a, wishedAt: new Date().toISOString() }]);
-  changed();
-  return "added";
+  let result: "added" | "owned" | "wished" | "full" = "added";
+  // Read and write in one transaction (see transactLists): a sync landing meanwhile is never overwritten.
+  await transactLists((now) => {
+    if (now.shelf.some((s) => key(s) === key(a))) { result = "owned"; return null; }
+    if (isWished(now.wishlist, a)) { result = "wished"; return null; }
+    if (now.wishlist.length >= MAX) { result = "full"; return null; }
+    return { shelf: now.shelf, wishlist: [...now.wishlist, { ...a, wishedAt: new Date().toISOString() }] };
+  });
+  if (result === "added") changed();
+  return result;
 }
 
 export interface WishImport { added: number; owned: number; wished: number; full: number }
@@ -44,25 +47,29 @@ export interface WishImport { added: number; owned: number; wished: number; full
  * are skipped, the rest go on up to the 500 limit. A wish is dated from the file when it has a date, otherwise now.
  */
 export async function importWishes(albums: Album[]): Promise<WishImport> {
-  const shelf = new Set((await loadShelf()).map(key));
-  const list = (await get<Wish[]>(WISHLIST)) ?? [];
-  const seen = new Set(list.map(key));
-  const now = new Date().toISOString();
-  const r: WishImport = { added: 0, owned: 0, wished: 0, full: 0 };
-  const added: Wish[] = [];
-  for (const a of albums) {
-    const k = key(a);
-    if (shelf.has(k)) r.owned++;
-    else if (seen.has(k)) r.wished++;
-    else if (list.length + added.length >= MAX) r.full++;
-    else {
-      seen.add(k);
-      // dateAdded means "on the shelf since"; a wish isn't on the shelf, so the file's date goes to wishedAt.
-      added.push({ ...a, dateAdded: null, wishedAt: a.dateAdded ?? now });
-      r.added++;
+  let r: WishImport = { added: 0, owned: 0, wished: 0, full: 0 };
+  await transactLists((cur) => {
+    const shelf = new Set(cur.shelf.map(key));
+    const list = cur.wishlist;
+    const seen = new Set(list.map(key));
+    const now = new Date().toISOString();
+    r = { added: 0, owned: 0, wished: 0, full: 0 };
+    const added: Wish[] = [];
+    for (const a of albums) {
+      const k = key(a);
+      if (shelf.has(k)) r.owned++;
+      else if (seen.has(k)) r.wished++;
+      else if (list.length + added.length >= MAX) r.full++;
+      else {
+        seen.add(k);
+        // dateAdded means "on the shelf since"; a wish isn't on the shelf, so the file's date goes to wishedAt.
+        added.push({ ...a, dateAdded: null, wishedAt: a.dateAdded ?? now });
+        r.added++;
+      }
     }
-  }
-  if (added.length) { await set(WISHLIST, [...list, ...added]); changed(); }
+    return added.length ? { shelf: cur.shelf, wishlist: [...list, ...added] } : null;
+  });
+  if (r.added) changed();
   return r;
 }
 
@@ -73,15 +80,18 @@ export async function patchWish(id: string, patch: Partial<Album>): Promise<void
 }
 
 export async function removeWish(id: string): Promise<void> {
-  await set(WISHLIST, ((await get<Wish[]>(WISHLIST)) ?? []).filter((w) => w.id !== id));
+  await transactLists((now) => ({ shelf: now.shelf, wishlist: now.wishlist.filter((w) => w.id !== id) }));
   changed();
 }
 
 /** "Got it": the record goes onto the shelf, dated today; saveShelf takes it off the wishlist. */
 export async function takeWish(id: string): Promise<void> {
-  const wish = ((await get<Wish[]>(WISHLIST)) ?? []).find((w) => w.id === id);
-  if (!wish) return;
-  const { wishedAt: _wishedAt, ...album } = wish;
-  const shelf = await loadShelf();
-  await saveShelf([...shelf.filter((a) => a.id !== id), { ...album, dateAdded: new Date().toISOString() }]);
+  const took = await transactLists((now) => {
+    const wish = now.wishlist.find((w) => w.id === id);
+    if (!wish) return null;
+    const { wishedAt: _wishedAt, ...album } = wish;
+    const shelf = [...now.shelf.filter((a) => a.id !== id), { ...album, dateAdded: new Date().toISOString() }];
+    return { shelf, wishlist: tidyWishlist(shelf, now.wishlist) };
+  });
+  if (took) { try { window.dispatchEvent(new Event(SHELF_CHANGED)); } catch { /* not in a browser */ } changed(); }
 }

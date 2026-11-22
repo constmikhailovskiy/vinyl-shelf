@@ -1,5 +1,5 @@
-import { createStore, del, get, set } from "idb-keyval";
-import { SHELF_CHANGED, SYNC_APPLIED, WISHLIST } from "../store";
+import { del, get, set } from "idb-keyval";
+import { SHELF_CHANGED, SYNC_APPLIED, transactLists, WISHLIST } from "../store";
 import { WISHLIST_CHANGED } from "../wishlist";
 import { sameDoc, type SyncDoc } from "./merge";
 
@@ -30,9 +30,6 @@ export function onLocalEdit(fn: () => void): () => void {
   return () => { window.removeEventListener(SHELF_CHANGED, fn); window.removeEventListener(WISHLIST_CHANGED, fn); };
 }
 
-// idb-keyval's own database and store, opened once more for a transaction over both keys.
-const keyval = createStore("keyval-store", "keyval");
-
 /** The shelf and the wishlist as stored. */
 export interface LocalStore {
   read(): Promise<SyncDoc>;
@@ -46,24 +43,8 @@ export const localStore: LocalStore = {
     return { shelf: shelf ?? [], wishlist: wishlist ?? [] };
   },
   async writeIf(expected, next) {
-    const wrote = await keyval("readwrite", (store) => new Promise<boolean>((resolve, reject) => {
-      const shelfReq = store.get("shelf");
-      shelfReq.onsuccess = () => {
-        const wishReq = store.get(WISHLIST);
-        wishReq.onsuccess = () => {
-          try {
-            const now = { shelf: shelfReq.result ?? [], wishlist: wishReq.result ?? [] };
-            if (!sameDoc(now, expected)) return resolve(false); // changed since the read: start over
-            store.put(next.shelf, "shelf");
-            store.put(next.wishlist, WISHLIST);
-            store.transaction.oncomplete = () => resolve(true);
-            store.transaction.onerror = () => reject(store.transaction.error);
-          } catch (e) { reject(e); }
-        };
-        wishReq.onerror = () => reject(wishReq.error);
-      };
-      shelfReq.onerror = () => reject(shelfReq.error);
-    }));
+    // Only if nothing changed since the read; the same one transaction every other writer uses.
+    const wrote = await transactLists((now) => (sameDoc(now, expected) ? next : null));
     if (wrote) { try { window.dispatchEvent(new Event(SYNC_APPLIED)); } catch { /* not in a browser */ } }
     return wrote;
   },

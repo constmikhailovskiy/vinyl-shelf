@@ -1,4 +1,4 @@
-import { get, set, update } from "idb-keyval";
+import { createStore, get, set, update } from "idb-keyval";
 import { albumKey } from "../../shared/normalize";
 import type { Album, CoverInfo } from "../../shared/types";
 
@@ -35,19 +35,76 @@ export async function loadShelf(): Promise<Album[]> {
 export type StoredWish = Album & { wishedAt: string };
 export const WISHLIST = "wishlist";
 
+/** Both lists as stored. */
+export interface Lists { shelf: Album[]; wishlist: StoredWish[] }
+
+// idb-keyval's own database and store, opened once more for transactions over both keys.
+const keyval = createStore("keyval-store", "keyval");
+
+/**
+ * Read both lists and write what `change` returns, in ONE IndexedDB transaction, so nothing (a sync, another tab)
+ * can land between the read and the write. `change` returns null to write nothing. Resolves to whether it wrote.
+ * Every writer of the shelf or the wishlist goes through here: a stale whole-list write would otherwise erase a
+ * record a sync just brought, and the next sync would remove it on every device.
+ */
+export async function transactLists(change: (now: Lists) => Lists | null): Promise<boolean> {
+  return keyval("readwrite", (store) => new Promise<boolean>((resolve, reject) => {
+    const tx = store.transaction;
+    tx.onabort = () => reject(tx.error ?? new Error("transaction aborted"));
+    tx.onerror = () => reject(tx.error);
+    const shelfReq = store.get(SHELF);
+    shelfReq.onsuccess = () => {
+      const wishReq = store.get(WISHLIST);
+      wishReq.onsuccess = () => {
+        try {
+          const next = change({ shelf: shelfReq.result ?? [], wishlist: wishReq.result ?? [] });
+          if (!next) return resolve(false);
+          store.put(next.shelf, SHELF);
+          store.put(next.wishlist, WISHLIST);
+          tx.oncomplete = () => resolve(true);
+        } catch (e) { reject(e); }
+      };
+    };
+  }));
+}
+
+/** A record on the shelf leaves the wishlist, however it got there (search, import, "Got it", a sync). */
+export function tidyWishlist(shelf: Album[], wishlist: StoredWish[]): StoredWish[] {
+  const owned = new Set(shelf.map((a) => albumKey(a.artist, a.title)));
+  return wishlist.filter((w) => !owned.has(albumKey(w.artist, w.title)));
+}
+
+const shelfChanged = () => { try { window.dispatchEvent(new Event(SHELF_CHANGED)); } catch { /* not in a browser */ } };
+
+/** Replace the whole shelf (start over, tests). Everything else changes it record by record. */
 export async function saveShelf(albums: Album[]): Promise<void> {
-  await set(SHELF, albums);
-  // A record that reached the shelf, however it got there (search, import, "Got it"), leaves the wishlist.
-  const owned = new Set(albums.map((a) => albumKey(a.artist, a.title)));
-  await update<StoredWish[]>(WISHLIST, (wishes) => (wishes ?? []).filter((w) => !owned.has(albumKey(w.artist, w.title))));
-  // The header and the wish buttons depend on "does the shelf have a record?": tell them without a reload.
-  try { window.dispatchEvent(new Event(SHELF_CHANGED)); } catch { /* not in a browser */ }
+  await transactLists((now) => ({ shelf: albums, wishlist: tidyWishlist(albums, now.wishlist) }));
+  shelfChanged();
+}
+
+/** Change the shelf from what is stored right now (in the same transaction as the write). */
+export async function changeShelf(change: (shelf: Album[]) => Album[]): Promise<Album[]> {
+  let result: Album[] = [];
+  await transactLists((now) => { result = change(now.shelf); return { shelf: result, wishlist: tidyWishlist(result, now.wishlist) }; });
+  shelfChanged();
+  return result;
 }
 
 /** One record onto the shelf (it leaves the wishlist if it was wished, as with any save). */
 export async function addToShelf(a: Album): Promise<void> {
-  const shelf = (await get<Album[]>(SHELF)) ?? [];
-  await saveShelf([...shelf.filter((x) => x.id !== a.id), a]);
+  await changeShelf((shelf) => [...shelf.filter((x) => x.id !== a.id), a]);
+}
+
+/** A Discogs collection merged in; how many records were new and how many were already here. */
+export async function importShelf(incoming: Album[]): Promise<{ added: number; existing: number }> {
+  const ids = new Set(incoming.map((a) => a.id));
+  let existing = 0;
+  await changeShelf((shelf) => {
+    const had = new Set(shelf.map((a) => a.id));
+    existing = [...ids].filter((id) => had.has(id)).length;
+    return mergeAlbums(shelf, incoming);
+  });
+  return { added: ids.size - existing, existing };
 }
 
 export const SHELF_CHANGED = "vs:shelf-changed";
@@ -62,9 +119,7 @@ export function onShelfChange(fn: () => void): () => void {
 }
 
 export async function removeAlbum(id: string): Promise<Album[]> {
-  const next = (await loadShelf()).filter((a) => a.id !== id);
-  await saveShelf(next);
-  return next;
+  return changeShelf((shelf) => shelf.filter((a) => a.id !== id));
 }
 
 export async function getCover(id: string): Promise<CoverInfo | undefined> {
