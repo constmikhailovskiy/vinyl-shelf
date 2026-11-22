@@ -12,7 +12,6 @@ const KEY = /^[A-Za-z0-9_-]{43}$/;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 31 letters and digits, no 0/O, 1/I/L
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_BODY = 1_400_000; // 1 MB of gzip as base64
-const MAX_JOIN_FAILURES = 10; // a minute, per visitor
 
 const noStore = { "cache-control": "no-store", "x-robots-tag": "noindex" };
 
@@ -21,8 +20,7 @@ function bearerKey(c: C): string | null {
   return m && KEY.test(m[1]!) ? m[1]! : null;
 }
 
-async function limited(c: C): Promise<boolean> {
-  const limiter = c.env.SYNC_LIMITER;
+async function limited(c: C, limiter = c.env.SYNC_LIMITER): Promise<boolean> {
   if (!limiter) return false;
   const { success } = await limiter.limit({ key: c.req.header("cf-connecting-ip") ?? "anon" });
   return !success;
@@ -72,6 +70,13 @@ export function registerSyncRoutes(r: Hono<{ Bindings: Env }>, now: () => Date =
     if (!Number.isInteger(expected) || expected < 0) return c.json({ error: "if-match" }, 428);
     const hash = await sha256Hex(key);
     const at = now().toISOString();
+    // New copies are capped site-wide per day (anyone can make one with any key); updates never are.
+    const day = `synccreates:${at.slice(0, 10)}`;
+    if (expected === 0) {
+      const exists = await c.env.DB!.prepare("SELECT 1 AS x FROM sync_docs WHERE key_hash = ?").bind(hash).first();
+      const made = Number((await c.env.KV.get(day)) ?? 0);
+      if (!exists && made >= Number(c.env.SYNC_CREATES_PER_DAY ?? "200")) return c.json({ error: "busy, try tomorrow" }, 503);
+    }
     // Compare-and-set: only the device that saw the latest rev may write; the others merge again and retry.
     const res = expected === 0
       ? await c.env.DB!.prepare("INSERT OR IGNORE INTO sync_docs (key_hash, rev, body, updated_at) VALUES (?, 1, ?, ?)")
@@ -80,12 +85,16 @@ export function registerSyncRoutes(r: Hono<{ Bindings: Env }>, now: () => Date =
         .bind(body, at, hash, expected).run();
     const row = await c.env.DB!.prepare("SELECT rev FROM sync_docs WHERE key_hash = ?").bind(hash).first<{ rev: number }>();
     if (!res.meta.changes) return c.json({ rev: row?.rev ?? 0 }, 409);
+    if (expected === 0) {
+      try { await c.env.KV.put(day, String(Number((await c.env.KV.get(day)) ?? 0) + 1), { expirationTtl: 2 * 86_400 }); } catch { /* approximate */ }
+    }
     return c.json({ rev: row!.rev });
   });
 
   r.delete("/api/sync", async (c) => {
     const key = bearerKey(c);
     if (!key) return c.json({ error: "key" }, 401);
+    if (await limited(c)) return c.json({ error: "slow down" }, 429);
     await c.env.DB!.batch([
       c.env.DB!.prepare("DELETE FROM sync_docs WHERE key_hash = ?").bind(await sha256Hex(key)),
       c.env.DB!.prepare("DELETE FROM sync_codes WHERE sync_key = ?").bind(key),
@@ -107,11 +116,8 @@ export function registerSyncRoutes(r: Hono<{ Bindings: Env }>, now: () => Date =
   });
 
   r.post("/api/sync/join", async (c) => {
-    if (await limited(c)) return c.json({ error: "slow down" }, 429);
-    const ip = c.req.header("cf-connecting-ip") ?? "anon";
-    const failKey = `syncfail:${ip}:${Math.floor(now().getTime() / 60_000)}`;
-    const failures = Number((await c.env.KV.get(failKey)) ?? 0);
-    if (failures >= MAX_JOIN_FAILURES) return c.json({ error: "slow down" }, 429);
+    // 10 tries a minute per visitor: with 31^8 codes alive for 10 minutes, guessing one is hopeless.
+    if (await limited(c) || await limited(c, c.env.SYNC_JOIN_LIMITER)) return c.json({ error: "slow down" }, 429);
     if (!(c.req.header("content-type") ?? "").includes("application/json")) return c.json({ error: "json" }, 415);
     const code = normalCode(String(((await c.req.json().catch(() => ({}))) as { code?: unknown }).code ?? ""));
     const at = now().toISOString();
@@ -119,10 +125,7 @@ export function registerSyncRoutes(r: Hono<{ Bindings: Env }>, now: () => Date =
     const row = code.length === 8
       ? await c.env.DB!.prepare("SELECT sync_key FROM sync_codes WHERE code = ?").bind(code).first<{ sync_key: string }>()
       : null;
-    if (!row) {
-      await c.env.KV.put(failKey, String(failures + 1), { expirationTtl: 120 });
-      return c.json({ error: "unknown" }, 404);
-    }
+    if (!row) return c.json({ error: "unknown" }, 404);
     await c.env.DB!.prepare("DELETE FROM sync_codes WHERE code = ?").bind(code).run(); // single use
     return c.json({ key: row.sync_key });
   });

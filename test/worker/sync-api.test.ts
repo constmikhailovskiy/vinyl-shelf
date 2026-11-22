@@ -100,11 +100,13 @@ describe("pairing codes", () => {
     expect((await app.request("/api/sync/codes", { method: "POST", headers: auth() }, env)).status).toBe(404);
   });
 
-  it("stops a visitor after 10 wrong codes in a minute", async () => {
-    const { env, app } = setup();
+  it("limits code guesses with a rate limit, spending no KV writes", async () => {
+    const env = fakeEnv({ SYNC_JOIN_LIMITER: fakeLimiter(10) });
+    const app = createApp({ now: () => new Date("2026-11-21T10:00:00Z") });
     for (let i = 0; i < 10; i++) expect((await join(app, env, "ZZZZZZZZ")).status).toBe(404);
     expect((await join(app, env, "ZZZZZZZZ")).status).toBe(429);
     expect((await join(app, env, "ZZZZZZZZ", "2.2.2.2")).status).toBe(404);
+    expect(env.KV.data.size).toBe(0);
   });
 });
 
@@ -115,3 +117,29 @@ describe("before the database exists", () => {
     expect(res.status).toBe(503);
   });
 });
+
+describe("site-wide limits", () => {
+  it("caps how many new synced copies can be made in a day (protects D1's storage)", async () => {
+    const env = fakeEnv({ SYNC_CREATES_PER_DAY: "2" });
+    const app = createApp();
+    const create = (k: string) => app.request("/api/sync", { method: "PUT", headers: { authorization: `Bearer ${k}`, "if-match": "0", "content-type": "text/plain" }, body: "eA==" }, env);
+    expect((await create("C".repeat(43))).status).toBe(200);
+    expect((await create("D".repeat(43))).status).toBe(200);
+    expect((await create("E".repeat(43))).status).toBe(503);
+    // updates to existing copies are never capped
+    const upd = await app.request("/api/sync", { method: "PUT", headers: { authorization: `Bearer ${"C".repeat(43)}`, "if-match": "1", "content-type": "text/plain" }, body: "eQ==" }, env);
+    expect(upd.status).toBe(200);
+  });
+
+  it("rate-limits deletes like every other sync route", async () => {
+    const env = fakeEnv({ SYNC_LIMITER: fakeLimiter(0) });
+    const res = await createApp().request("/api/sync", { method: "DELETE", headers: { authorization: `Bearer ${"C".repeat(43)}` } }, env);
+    expect(res.status).toBe(429);
+  });
+});
+
+/** A rate-limit binding that allows `n` calls per key. */
+function fakeLimiter(n: number): RateLimit {
+  const seen = new Map<string, number>();
+  return { async limit({ key }: { key: string }) { const c = (seen.get(key) ?? 0) + 1; seen.set(key, c); return { success: c <= n }; } } as RateLimit;
+}

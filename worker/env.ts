@@ -15,4 +15,8 @@ export interface Env {
   DB?: D1Database;
   /** Sync routes: 60 requests a minute per visitor. */
   SYNC_LIMITER?: RateLimit;
+  /** Joining by code: 10 tries a minute per visitor (codes can't be guessed; no KV writes spent on counting). */
+  SYNC_JOIN_LIMITER?: RateLimit;
+  /** Site-wide daily cap on new synced copies (default 200), to protect D1's free storage. */
+  SYNC_CREATES_PER_DAY?: string;
 }
