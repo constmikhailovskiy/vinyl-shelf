@@ -103,6 +103,18 @@ export function readKeyFromHash(): string | null {
   return m[1]!;
 }
 
+// The key from a scanned QR, held once it's read: React may render the page twice (StrictMode), and the address
+// bar is wiped on the first read.
+let launch: string | null = null;
+/** The key a scanned QR brought, read (and wiped from the address) synchronously on first use. */
+export function takeLaunchKey(): string | null {
+  const fresh = readKeyFromHash();
+  if (fresh) launch = fresh;
+  return launch;
+}
+/** The QR's key has been acted on. */
+export function forgetLaunchKey(): void { launch = null; }
+
 /** The linker for this device (the app's real store, server and engine). */
 export async function deviceLinker() {
   const { deviceEngine } = await import("./useSync");

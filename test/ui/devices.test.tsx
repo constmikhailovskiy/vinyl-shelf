@@ -3,6 +3,7 @@ import "fake-indexeddb/auto";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { DevicesPage, type DevicesDeps } from "../../src/components/DevicesPage";
 import type { JoinPreview } from "../../src/lib/sync/link";
@@ -94,5 +95,51 @@ describe("Devices page", () => {
   it("says when another device stopped the link", async () => {
     setup({ status: "stopped" });
     expect(await screen.findByText("This link was stopped on another device.")).toBeInTheDocument();
+  });
+
+  it("notices on an open page when another device stops the link", async () => {
+    let link: SyncState | null = linkedState();
+    const linker = { startLink: vi.fn(), previewJoin: vi.fn(), confirmJoin: vi.fn(), unlink: vi.fn(), stopEverywhere: vi.fn() };
+    const deps: DevicesDeps = { linker: linker as never, loadLink: async () => link, initialKey: null };
+    const ui = (status: string) => (
+      <SyncStatusContext.Provider value={{ status: status as never, syncNow: async () => {} }}>
+        <MemoryRouter><DevicesPage deps={deps} /></MemoryRouter>
+      </SyncStatusContext.Provider>
+    );
+    const r = render(ui("synced"));
+    expect(await screen.findByText(/Linked · synced/)).toBeInTheDocument();
+    link = null; // this device's sync got "no copy" and unlinked itself
+    r.rerender(ui("stopped"));
+    expect(await screen.findByText("This link was stopped on another device.")).toBeInTheDocument();
+    expect(screen.queryByText(/Linked ·/)).toBeNull();
+  });
+
+  it("shows when sync can't reach the server, or was refused", async () => {
+    const link = { ...linkedState(), lastError: "offline" };
+    const deps: DevicesDeps = { linker: {} as never, loadLink: async () => link, initialKey: null };
+    render(
+      <SyncStatusContext.Provider value={{ status: "offline", syncNow: async () => {} }}>
+        <MemoryRouter><DevicesPage deps={deps} /></MemoryRouter>
+      </SyncStatusContext.Provider>,
+    );
+    expect(await screen.findByText(/Linked · sync paused: couldn't reach the server/)).toBeInTheDocument();
+  });
+
+  it("takes the key from a scanned QR before anything loads, once, even when React renders twice", async () => {
+    window.history.replaceState(null, "", `/link#k=${KEY}`);
+    const linker = {
+      startLink: vi.fn(), previewJoin: vi.fn(async () => preview()), confirmJoin: vi.fn(), unlink: vi.fn(), stopEverywhere: vi.fn(),
+    };
+    const deps = { linker, loadLink: async () => null } as unknown as DevicesDeps; // no initialKey: the page reads it
+    render(
+      <StrictMode>
+        <SyncStatusContext.Provider value={{ status: "idle", syncNow: async () => {} }}>
+          <MemoryRouter><DevicesPage deps={deps} /></MemoryRouter>
+        </SyncStatusContext.Provider>
+      </StrictMode>,
+    );
+    expect(window.location.hash).toBe(""); // gone on the first render, before any await
+    expect(await screen.findByRole("button", { name: "Link and combine" })).toBeInTheDocument();
+    expect(linker.previewJoin).toHaveBeenCalledWith({ key: KEY });
   });
 });

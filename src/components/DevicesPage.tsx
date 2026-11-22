@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import type { JoinPreview } from "../lib/sync/link";
+import { useEffect, useRef, useState } from "react";
+import { forgetLaunchKey, takeLaunchKey, type JoinPreview } from "../lib/sync/link";
 import type { SyncState } from "../lib/sync/state";
 import { useSync } from "../lib/sync/useSync";
 import { Footer, Header } from "./Header";
@@ -12,7 +12,8 @@ export interface DevicesLinker {
   unlink(): Promise<void>;
   stopEverywhere(): Promise<void>;
 }
-export interface DevicesDeps { linker: DevicesLinker; loadLink(): Promise<SyncState | null>; initialKey: string | null }
+/** `initialKey`: a QR's key, for tests; left out, the page reads it from the address itself. */
+export interface DevicesDeps { linker: DevicesLinker; loadLink(): Promise<SyncState | null>; initialKey?: string | null }
 
 /** The app's own linker and link, loaded on first use (tests pass their own). */
 function useDeps(given?: DevicesDeps): DevicesDeps | null {
@@ -20,11 +21,20 @@ function useDeps(given?: DevicesDeps): DevicesDeps | null {
   useEffect(() => {
     if (given) return;
     void (async () => {
-      const [{ deviceLinker, readKeyFromHash }, { loadSync }] = await Promise.all([import("../lib/sync/link"), import("../lib/sync/state")]);
-      setDeps({ linker: await deviceLinker(), loadLink: loadSync, initialKey: readKeyFromHash() });
+      const [{ deviceLinker }, { loadSync }] = await Promise.all([import("../lib/sync/link"), import("../lib/sync/state")]);
+      setDeps({ linker: await deviceLinker(), loadLink: loadSync });
     })();
   }, [given]);
   return deps;
+}
+
+/** What the link is doing: the last sync, or why it isn't syncing. */
+function linkState(status: string, link: SyncState): string {
+  if (status === "rejected" || link.lastError === "rejected" || link.lastError === "format") {
+    return "sync stopped: the synced copy refused this device's records. Unlink and link again to start afresh.";
+  }
+  if (status === "offline" || status === "error" || link.lastError) return "sync paused: couldn't reach the server. Retrying.";
+  return syncedAgo(link.lastSyncAt);
 }
 
 const pretty = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
@@ -41,6 +51,8 @@ function syncedAgo(at: string | null): string {
  * and wishlist; unlink, or stop syncing everywhere.
  */
 export function DevicesPage({ deps: given }: { deps?: DevicesDeps }) {
+  // A scanned QR's key: taken (and wiped from the address bar) on the very first render, before anything loads.
+  const [initialKey] = useState(() => (given?.initialKey !== undefined ? given.initialKey : takeLaunchKey()));
   const deps = useDeps(given);
   const { status } = useSync();
   const [link, setLink] = useState<SyncState | null | undefined>(undefined);
@@ -52,7 +64,8 @@ export function DevicesPage({ deps: given }: { deps?: DevicesDeps }) {
   const [busy, setBusy] = useState(false);
 
   const reload = async () => { if (deps) setLink(await deps.loadLink()); };
-  useEffect(() => { void reload(); }, [deps]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Again whenever sync reports something: a link stopped elsewhere, a new error, a fresh "synced" time.
+  useEffect(() => { void reload(); }, [deps, status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function act(fn: () => Promise<void>) {
     if (busy) return;
@@ -69,8 +82,14 @@ export function DevicesPage({ deps: given }: { deps?: DevicesDeps }) {
     setAsk(p);
   }
 
-  // Opened from a scanned QR: ask straight away.
-  useEffect(() => { if (deps?.initialKey) void act(() => join({ key: deps.initialKey! })); }, [deps]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened from a scanned QR: ask straight away (once, even when React runs effects twice).
+  const started = useRef(false);
+  useEffect(() => {
+    if (!deps || !initialKey || started.current) return;
+    started.current = true;
+    forgetLaunchKey();
+    void act(() => join({ key: initialKey }));
+  }, [deps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="page">
@@ -92,7 +111,7 @@ export function DevicesPage({ deps: given }: { deps?: DevicesDeps }) {
             </section>
           ) : link ? (
             <section>
-              <p className="devices-state">{`Linked · ${syncedAgo(link.lastSyncAt)}`}</p>
+              <p className="devices-state" role="status">{`Linked · ${linkState(status, link)}`}</p>
               {offer ? <Offer {...offer} /> : (
                 <button type="button" className="pill-btn" disabled={busy}
                   onClick={() => void act(async () => { setOffer(await deps!.linker.startLink(window.location.origin)); })}>Link another device</button>
