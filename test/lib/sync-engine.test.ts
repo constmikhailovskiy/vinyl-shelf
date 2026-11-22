@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { encodeDoc } from "../../src/lib/sync/codec";
+import { SyncRejected } from "../../src/lib/sync/api";
 import { createSyncEngine, inTabLock } from "../../src/lib/sync/engine";
 import { sameDoc, type SyncDoc } from "../../src/lib/sync/merge";
 import type { Album } from "../../shared/types";
@@ -164,5 +165,14 @@ describe("sync engine", () => {
     await ed.sync(); await ep.sync(); await ed.sync();
     expect(titles(phone.lists())).toEqual(["One", "Z"]);
     expect(sameDoc(phone.lists(), desktop.lists())).toBe(true);
+  });
+
+  it("a refusal retrying can't fix is reported as such, not as offline", async () => {
+    const d = doc([al("discogs:1", "One")]);
+    const server = await serverWith(d);
+    const dev = fakeDevice(doc([...d.shelf, al("discogs:2", "Mine")]), linked(d, 1));
+    server.api.put = async () => { throw new SyncRejected("sync 413"); };
+    expect(await engineFor(dev, server).sync()).toBe("rejected");
+    expect(dev.link()!.lastError).toBe("rejected");
   });
 });

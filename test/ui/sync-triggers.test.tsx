@@ -79,6 +79,15 @@ describe("when sync runs", () => {
     stop();
   });
 
+  it("doesn't keep retrying a refusal that retrying can't fix", async () => {
+    const e = { calls: 0, async sync() { e.calls++; return "rejected" as SyncResult; } };
+    const stop = createSyncRunner(e).start();
+    await flush();
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(e.calls).toBe(1);
+    stop();
+  });
+
   it("a trigger during a sync runs exactly one more afterwards", async () => {
     const e = fakeEngine();
     e.hold = true;
@@ -107,6 +116,13 @@ describe("sync trouble on the Shelf", () => {
   it("says so quietly when sync can't reach the server", async () => {
     show("offline");
     expect(await screen.findByText("Sync paused: couldn't reach the server. Retrying.")).toBeInTheDocument();
+  });
+
+  it("says when sync stopped for a reason retrying can't fix, and where to look", async () => {
+    show("rejected");
+    const line = (await screen.findByText(/Sync stopped/)).closest("p")!;
+    expect(line).toHaveTextContent("Sync stopped: the synced copy refused this device's records. See Devices.");
+    expect(line.querySelector("a")).toHaveAttribute("href", "/devices");
   });
 
   it("says nothing while all is well", async () => {

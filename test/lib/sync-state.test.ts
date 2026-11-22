@@ -62,4 +62,18 @@ describe("localStore.writeIf", () => {
     off();
     expect(edits).toBe(2);
   });
+
+  it("fails (rather than hanging and holding the sync lock) when the browser aborts the write", async () => {
+    const put = IDBObjectStore.prototype.put;
+    let aborted = false; // abort once, as a full disk would; later puts on the dead transaction are ignored
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore) { if (!aborted) { aborted = true; this.transaction.abort(); } return {} as IDBRequest; };
+    try {
+      const read = await localStore.read();
+      const outcome = await Promise.race([
+        localStore.writeIf(read, { shelf: [al("discogs:1", "One")], wishlist: [] }).then(() => "wrote", () => "failed"),
+        new Promise((r) => setTimeout(() => r("hung"), 500)),
+      ]);
+      expect(outcome).toBe("failed");
+    } finally { IDBObjectStore.prototype.put = put; }
+  });
 });

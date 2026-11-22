@@ -30,9 +30,13 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+/** Within the limits every device checks on reading, so one odd record (a very long title) can't block sync. */
+const clip = (v: unknown) => (typeof v === "string" && v.length > 300 ? v.slice(0, 300) : v);
+const fit = <T extends { artist: string; title: string }>(a: T): T => ({ ...a, artist: clip(a.artist), title: clip(a.title) }) as T;
+
 /** The document as sent: JSON `{ v: 1, shelf, wishlist }`, gzipped in the browser, as base64 text. */
 export async function encodeDoc(doc: SyncDoc): Promise<string> {
-  const json = new Response(JSON.stringify({ v: 1, shelf: doc.shelf, wishlist: doc.wishlist })).body!;
+  const json = new Response(JSON.stringify({ v: 1, shelf: doc.shelf.map(fit), wishlist: doc.wishlist.map(fit) })).body!;
   const gz = await new Response(json.pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
   return toBase64(new Uint8Array(gz));
 }

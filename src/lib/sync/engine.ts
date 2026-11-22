@@ -1,9 +1,10 @@
-import { SyncOffline, type SyncApi } from "./api";
+import { SyncOffline, SyncRejected, type SyncApi } from "./api";
 import { decodeDoc, encodeDoc, SyncFormatError } from "./codec";
 import { merge3, sameDoc } from "./merge";
 import type { LocalStore, SyncState } from "./state";
 
-export type SyncResult = "synced" | "unchanged" | "not-linked" | "offline" | "stopped" | "error";
+/** "rejected": the copy was refused or unreadable for a reason retrying won't fix (too big, a bad format). */
+export type SyncResult = "synced" | "unchanged" | "not-linked" | "offline" | "stopped" | "rejected" | "error";
 
 export interface SyncDeps {
   store: LocalStore;
@@ -81,7 +82,8 @@ export function createSyncEngine(d: SyncDeps) {
       return await fail("conflict", "error");
     } catch (e) {
       if (e instanceof SyncOffline) return fail("offline", "offline");
-      if (e instanceof SyncFormatError) return fail("format", "error");
+      if (e instanceof SyncRejected) return fail("rejected", "rejected");
+      if (e instanceof SyncFormatError) return fail("format", "rejected");
       return fail(String(e), "error");
     }
   }

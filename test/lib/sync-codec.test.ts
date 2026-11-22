@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeDoc, encodeDoc, SyncFormatError } from "../../src/lib/sync/codec";
-import { syncApi, SyncOffline } from "../../src/lib/sync/api";
+import { syncApi, SyncOffline, SyncRejected } from "../../src/lib/sync/api";
 import type { Album } from "../../shared/types";
 
 const al = (i: number): Album => ({ id: `discogs:${i}`, artist: `Artist ${i}`, title: `Title ${i}`, year: 1990, labels: ["4AD"],
@@ -21,6 +21,15 @@ describe("document codec", () => {
     await expect(decodeDoc("bm90IGd6aXA=")).rejects.toBeInstanceOf(SyncFormatError);
     const wrong = await encodeDoc({ shelf: [{ nope: 1 }], wishlist: [] } as never);
     await expect(decodeDoc(wrong)).rejects.toBeInstanceOf(SyncFormatError);
+  });
+});
+
+describe("records that wouldn't fit the synced copy's rules", () => {
+  it("are trimmed when encoded, so one long title can't block sync on every device", async () => {
+    const long = { ...al(1), title: "T".repeat(500), artist: "A".repeat(400) };
+    const back = await decodeDoc(await encodeDoc({ shelf: [long], wishlist: [] }));
+    expect(back.shelf[0]!.title).toHaveLength(300);
+    expect(back.shelf[0]!.artist).toHaveLength(300);
   });
 });
 
@@ -57,6 +66,9 @@ describe("sync API client", () => {
     expect(await syncApi.put(KEY, 3, "x")).toEqual({ ok: false, rev: 7 });
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     await expect(syncApi.get(KEY)).rejects.toBeInstanceOf(SyncOffline);
+    // Refusals that retrying can't fix (too big, bad key) are not "offline".
+    stub(() => new Response(JSON.stringify({ error: "too big" }), { status: 413 }));
+    await expect(syncApi.put(KEY, 1, "x")).rejects.toBeInstanceOf(SyncRejected);
   });
 
   it("normalises a typed code before sending it", async () => {

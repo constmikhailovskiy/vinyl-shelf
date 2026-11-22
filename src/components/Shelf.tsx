@@ -208,6 +208,11 @@ export function ShelfPage() {
               {(syncStatus === "offline" || syncStatus === "error") && (
                 <p className="wish-import-note mono muted" role="status">Sync paused: couldn't reach the server. Retrying.</p>
               )}
+              {syncStatus === "rejected" && (
+                <p className="wish-import-note mono muted" role="status">
+                  Sync stopped: the synced copy refused this device's records. See <Link to="/devices">Devices</Link>.
+                </p>
+              )}
               {note && (note.error
               ? <p className="row-error" role="alert">{note.text}</p>
               : <p className="wish-import-note mono muted" role="status">{note.text}</p>)}
