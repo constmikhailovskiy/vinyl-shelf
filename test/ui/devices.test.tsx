@@ -59,6 +59,13 @@ describe("Devices page", () => {
     expect(await screen.findByRole("button", { name: "Link a device" })).toBeInTheDocument();
   });
 
+  it("says 1 record, not 1 records, in the question", async () => {
+    setup({ preview: preview({ here: 1, there: 2, combined: 3 }) });
+    await userEvent.type(await screen.findByRole("textbox", { name: "Code from your other device" }), "K7QA4MZP");
+    await userEvent.click(screen.getByRole("button", { name: "Link" }));
+    expect(await screen.findByText("This device has 1 record, your other device has 2. Linking combines them: both will have 3.")).toBeInTheDocument();
+  });
+
   it("Link and combine links this device", async () => {
     const linker = setup();
     await userEvent.type(await screen.findByRole("textbox", { name: "Code from your other device" }), "K7QA4MZP");

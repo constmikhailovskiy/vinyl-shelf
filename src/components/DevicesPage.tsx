@@ -4,6 +4,7 @@ import type { SyncState } from "../lib/sync/state";
 import { useSync } from "../lib/sync/useSync";
 import { Footer, Header } from "./Header";
 import { QrCode } from "./QrCode";
+import { count } from "../lib/plural";
 
 export interface DevicesLinker {
   startLink(origin: string): Promise<{ code: string; expiresAt: string; url: string }>;
@@ -102,7 +103,7 @@ export function DevicesPage({ deps: given }: { deps?: DevicesDeps }) {
 
           {ask ? (
             <section className="devices-ask">
-              <p>{`This device has ${ask.here} records, your other device has ${ask.there}. Linking combines them: both will have ${ask.combined}.`}</p>
+              <p>{`This device has ${count(ask.here, "record")}, your other device has ${ask.there}. Linking combines them: both will have ${ask.combined}.`}</p>
               <div className="record-actions">
                 <button type="button" className="pill-btn on" disabled={busy}
                   onClick={() => void act(async () => { await deps!.linker.confirmJoin(ask); setAsk(null); await reload(); })}>Link and combine</button>
